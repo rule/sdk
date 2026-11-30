@@ -679,7 +679,7 @@ async *iterateX(params) {
 
 This keeps mapping, error handling, query serialization, and future behavior centralized in one place.
 
-There is no shared pagination utility in `packages/client/src/core`; each namespace implements its own three helpers following the snippets above. Query strings are built with `buildQueryString()` from `packages/client/src/core/query-string.ts` (except `tags.listTags()`, which builds a `URLSearchParams` directly). The same module exports `parseNextPage()`, which extracts the `page` number from a v2 `meta.next` URL; v2 endpoints that return `meta.next` (`subscribers.listSubscribersByTagIds`, `customField.listGroups`) use it to drive their page iterators.
+There is no shared pagination utility in `packages/client/src/core`; each namespace implements its own three helpers following the snippets above. Query strings are built with `buildQueryString()` from `packages/client/src/core/query-string.ts` (except `tags.listTags()`, which builds a `URLSearchParams` directly).
 
 ---
 
@@ -697,14 +697,14 @@ All paginated families below follow the four-method pattern and implement the he
 | `campaigns` | `listCampaigns` family | `ListCampaignsParams` (`pagination`, `filters.messageType`) | `Campaign[]` | 15 | `page`, `per_page` |
 | `automations` | `listAutomations` family | `ListAutomationsParams` (`pagination`, `filters.active`, `filters.messageType`, `filters.query`) | `Automation[]` | 10 | `page`, `per_page` |
 | `recipients` | `listSegments`, `listTags`, `listSubscribers` families | `ListRecipientsParams` (`pagination`) | `RecipientSegment[]` / `RecipientTag[]` / `RecipientSubscriber[]` | 15 | `page`, `per_page` |
-| `customField` | `listGroups` family | `ListCustomFieldGroupsParams` (flat `{ page, limit }`) | `CustomFieldGroup[]` | 100 (`limit`) | `page`, `limit` (v2) |
+| `customField` | `listGroups` family | `ListCustomFieldGroupsParams` (flat `{ page, limit }`) | `CustomFieldGroup[]` | 100 (`limit`, capped at 100) | `page`, `limit` (v2) |
 
 For array-returning primitives, `iterateXPages()` yields `T[]` per page rather than a `{ data, meta }` object.
 
 Known deviations from this document:
 
 - **`subscribers.listSubscribersByTagIds()`** — the tag-intersection filter is applied client-side to each raw page of `/subscribers` (v2), so a page can contain fewer than `pageSize` matches. The page iterator therefore stops on `nextPage === null` rather than on page length.
-- **`customField.listGroups()`** — uses flat `{ page, limit }` params instead of the canonical nested `pagination` group (kept flat for backward compatibility; `page` was added in PR #196). `iterateGroupsPages()` starts at `params.page ?? 1` and follows the v2 `meta.next` URL via `parseNextPage()`; when `meta.next` is absent it falls back to `page + 1` only after a full page, stops on an empty or short page, and never moves backwards. (Before PR #196 it re-requested page 1 indefinitely once the first page was full.)
+- **`customField.listGroups()`** — uses flat `{ page, limit }` params instead of the canonical nested `pagination` group (kept flat for backward compatibility; `page` was added in PR #196). `iterateGroupsPages()` calls `listGroups()` with an explicit `limit` (default 100, capped at the API maximum of 100), starts at `params.page ?? 1`, and ends on a short page like the other namespaces; it ignores the v2 `meta.next` URL. Because the endpoint's `page` support has not been verified against a live account with more than 100 groups, it also skips groups it has already yielded (by `id`) and stops when a non-empty page brings no new groups — so it terminates even if the API ignores `page` or repeats the last page for out-of-range pages. (Before PR #196 it re-requested page 1 indefinitely once the first page was full.)
 - **`automations.listAutomations()`** — name search lives under `filters.query`, not a `search` group.
 
 List methods that are **not** paginated (one request, full array, no helpers): `dynamicSets.listDynamicSets(messageId)`, `messages.listCampaignMessages(campaignId)`, `messages.listAutomationMessages(automationId)`, `apiKeys.list()`, `brandStyles.list()`.
