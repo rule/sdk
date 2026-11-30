@@ -201,8 +201,8 @@ This provides:
 
 1. Checkout with full history (`fetch-depth: 0`), Node 22, `npm ci`.
 2. Resolve the bump (see [Beta Version Resolution](#beta-version-resolution)):
-   * `node .github/scripts/resolve-beta-specifier.mjs` prints `preminor` when a `feat` / breaking commit should start a new beta minor line → `npx nx release version preminor --preid beta --git-commit=false --git-tag=false`.
-   * Otherwise → `npx nx release version --preid beta --git-commit=false --git-tag=false` while the current version is a beta (`--preid` omitted for stable versions), letting Nx decide between a beta-counter bump and no release.
+   * `node .github/scripts/resolve-version-args.mjs` prints the extra `nx release version` args: nothing for a stable version, `--preid <id>` for a prerelease (the id is taken from the current version, e.g. `beta`), or `preminor --preid <id>` when a `feat` / breaking commit should start a new 0.x minor line.
+   * `npx nx release version <args> --git-commit=false --git-tag=false` — a single call; with only `--preid`, Nx decides between a prerelease-counter bump and no release.
 3. Compare `packages/sdk/package.json` version before/after; if unchanged, output `released=false` and stop (no releasable commits).
 4. `npx nx release changelog "$NEW_VERSION" --git-commit=false --git-tag=false`.
 5. Commit `chore(release): v${NEW_VERSION} [skip ci]`, create tag `v${NEW_VERSION}`, and `git push --atomic` the commit and tag to `main`.
@@ -272,11 +272,14 @@ Until the release workflow change in PR #197, every release during the beta only
 
 The release workflow now enforces the beta policy below:
 
-1. `.github/scripts/resolve-beta-specifier.mjs` (0.x prereleases only) reads the current version from `packages/sdk/package.json`, lists the non-merge commits in `v<version>..HEAD` that touch `packages/client`, `packages/rcml` or `packages/sdk`, and prints `preminor` if any is a `feat` or breaking (`!` / `BREAKING CHANGE:` footer) **and** is unscoped or scoped to an affected released package. Affected = the packages owning the changed files plus their released dependents (`rcml` → `client`, `sdk`; `client` → `sdk`). This mirrors Nx's default `useCommitScope: true`, under which a commit scoped to another project counts as a patch at most — e.g. `feat(vendor-norce): …` that edits `packages/sdk/src/index.ts` is a beta increment.
-2. If it printed `preminor`, the workflow runs `nx release version preminor --preid beta` (`0.4.0-beta.19` → `0.5.0-beta.0`).
-3. Otherwise it runs `nx release version --preid beta`. With the preid, Nx resolves the current version from the latest `v*-beta.*` tag reachable from `main` and only releases (as `prerelease`) if a releasable commit (`fix`, `perf`, `feat`, breaking) touched the released packages.
+1. `.github/scripts/resolve-version-args.mjs` reads the released projects from `nx.json` (`release.projects`), the workspace dependency graph from each package's `package.json`, and the current version from the first released project's `package.json`.
+2. For a stable version it prints nothing. For a prerelease it prints `--preid <id>`, the id taken from the version (`0.4.0-beta.19` → `beta`).
+3. For a **0.x** prerelease it also lists the non-merge commits in `v<version>..HEAD` that change a released project or a workspace project one depends on (transitively), and prefixes `preminor` if any is a `feat` or breaking change that is unscoped or scoped to an affected released project. Affected = the projects owning the changed files plus their released dependents (`rcml` → `client`, `sdk`; `client` → `sdk`).
+4. The workflow runs `nx release version <args>`: `preminor --preid beta` gives `0.4.0-beta.19` → `0.5.0-beta.0`; with only `--preid beta`, Nx resolves the current version from the latest `v*-beta.*` tag reachable from `main` and only releases (as `prerelease`) if a releasable commit (`fix`, `perf`, `feat`, breaking) touched the released packages.
 
-The script only considers a subset of what Nx considers relevant, so it can raise the bump level but never cause a release Nx would skip.
+Commit parsing copies Nx 22.7 (`utils/git.js`): Nx's unanchored header regex with `: ` after the type, case-sensitive type lookup (`Feat:` is not a feature), `!` or `BREAKING CHANGE:` anywhere in the body for breaking, and a body containing `This reverts commit <sha>.` turns the commit into a `revert`. Scope handling mirrors Nx's default `useCommitScope: true` — a commit scoped to another project counts as a patch at most, so e.g. `feat(vendor-norce): …` that edits `packages/sdk/src/index.ts` is a beta increment. One deliberate extension: scopes are split on `/` as well as `,` (the repo has `feat(client/rcml): …` commits, which Nx would treat as scoped to neither package).
+
+Because every commit that makes the script print `preminor` is also releasable to Nx, the script can raise the bump level but never cause a release Nx would skip.
 
 ---
 
@@ -567,7 +570,7 @@ Current `release` block in `nx.json`:
 Notes on the current config:
 
 * No explicit `groups` — the three projects form a single implicit fixed group.
-* No `preid`, `releaseTagPattern` or `git` overrides — Nx defaults apply (tag pattern `v{version}`). The preid is passed on the CLI by the workflow (`--preid beta`) while on a beta.
+* No `preid`, `releaseTagPattern` or `git` overrides — Nx defaults apply (tag pattern `v{version}`). The preid is passed on the CLI by the workflow (`--preid <id>`, derived from the current version) while on a prerelease.
 * `conventionalCommits` only makes `perf` a patch-level (releasable) type.
 * No dist-tag configuration — publishing uses npm's default `latest` (see [Prerelease Channels](#prerelease-channels)).
 * `targetDefaults["nx-release-publish"].dependsOn` is `[]`, so publishing does not build; the workflow builds explicitly beforehand.
@@ -801,7 +804,7 @@ After `1.0.0`:
 
 * first beta release: `0.4.0-beta.0`
 * `fix` / `perf` increment the beta counter (`0.4.0-beta.N` → `0.4.0-beta.N+1`)
-* `feat` / breaking changes touching a released package start a new beta minor line (`0.4.0-beta.N` → `0.5.0-beta.0`), via `.github/scripts/resolve-beta-specifier.mjs`
+* `feat` / breaking changes touching a released package start a new beta minor line (`0.4.0-beta.N` → `0.5.0-beta.0`), via `.github/scripts/resolve-version-args.mjs`
 * releases up to `0.4.0-beta.19` all stayed on `0.4.0` (before PR #197)
 
 ---
