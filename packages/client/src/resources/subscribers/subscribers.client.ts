@@ -5,7 +5,7 @@
 import { RuleApiError, RuleClientError } from '../../errors.js';
 
 import { BaseResource } from '../../core/base-resource.js';
-import { buildQueryString, parseNextPage } from '../../core/query-string.js';
+import { buildQueryString } from '../../core/query-string.js';
 import type { RuleApiResponse } from '../../shared.types.js';
 
 import type {
@@ -1828,6 +1828,22 @@ export class SubscribersClient extends BaseResource {
 }
 
 // ── Module-level helpers ───────────────────────────────────────────────────
+
+/** @internal */
+function parseNextPage(nextUrl: string | null): number | null {
+  if (!nextUrl) return null;
+
+  try {
+    const pageStr = new URL(nextUrl).searchParams.get('page');
+
+    if (!pageStr) return null;
+    const page = Number.parseInt(pageStr, 10);
+
+    return Number.isFinite(page) && page > 0 ? page : null;
+  } catch {
+    return null;
+  }
+}
 
 /** @internal */
 function mapCreateDataToEntity(data: CreateSubscriberResponse['data']): Subscriber {

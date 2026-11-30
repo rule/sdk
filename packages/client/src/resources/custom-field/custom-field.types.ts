@@ -136,5 +136,5 @@ export interface CustomFieldGroupWire {
  */
 export interface CustomFieldGroupsListWire {
   groups?: CustomFieldGroupWire[];
-  meta?: { next?: string };
+  meta?: { next?: string | null };
 }
