@@ -255,7 +255,7 @@ The first beta release was:
 0.4.0-beta.0   (2026-05-14, commit "feat: first beta release v0.4.0-beta.0")
 ```
 
-The tags `v0.3.0` and `v0.4.0` predate the Nx Release workflow; neither version was published to npm.
+Earlier tags `v0.3.0` and `v0.4.0` predated the Nx Release workflow (neither version was published to npm) and were deleted on 2026-11-30, so every `v*` tag in the repository is a `v0.4.0-beta.*` release tag.
 
 ---
 
@@ -649,7 +649,7 @@ v1.2.3
 
 Nx resolves the current version from the latest matching git tag reachable from the current branch (`currentVersionResolver: "git-tag"`), falling back to the version on disk. On a beta this only works when `--preid beta` is passed — without a preid Nx only accepts stable tags (see the History section under Beta Stage Versioning Rules).
 
-The lightweight tags `v0.3.0` and `v0.4.0` predate the release workflow and are not ancestors of `main`, so Nx (which by default lists only tags merged into the current branch) ignores them. If `releaseTag.checkAllBranchesWhen` were ever enabled, `v0.4.0` would sort above every `v0.4.0-beta.*` tag and break version resolution — delete those tags before doing that.
+Do not create `v*` tags by hand: Nx sorts tags with `versionsort.suffix=-`, so a stray stable tag such as `v0.4.0` sorts above every `v0.4.0-beta.*` tag and can break version resolution (the pre-workflow `v0.3.0` / `v0.4.0` tags were deleted on 2026-11-30 for this reason).
 
 Tags are immutable.
 
