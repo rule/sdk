@@ -12,7 +12,7 @@
 
 import { RCML_SCHEMA_SPEC, RcmlTagNamesEnum, TAGS_WITH_PM_CONTENT } from './schema/index.js'
 import type { RcmlNodeSpec, RcmlTagCategory } from './schema/types.js'
-import { RcmlAttributeValidatorsEnum as V } from './validator/attr-validators.js'
+import { RcmlAttributeValidatorsEnum as V, SOCIAL_NETWORK_NAMES } from './validator/attr-validators.js'
 
 export type { RcmlTagCategory }
 
@@ -87,7 +87,7 @@ const ENUM_ALLOWED_VALUES: Partial<Record<V, string[]>> = {
   [V.SocialMode]: ['horizontal', 'vertical'],
   [V.SocialIconColor]: ['brand', 'black', 'white'],
   [V.SocialIconShape]: ['original', 'circle', 'square'],
-  [V.SocialNetwork]: ['facebook', 'instagram', 'linkedin', 'tiktok', 'x', 'web'],
+  [V.SocialNetwork]: [...SOCIAL_NETWORK_NAMES],
   [V.TableLayout]: ['auto', 'fixed'],
   [V.Target]: ['_blank', '_self', '_parent', '_top'],
   [V.TextDecoration]: ['none', 'underline', 'overline', 'line-through'],

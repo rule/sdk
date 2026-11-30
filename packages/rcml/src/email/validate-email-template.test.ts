@@ -532,6 +532,43 @@ describe('validateEmailTemplate — rc-attributes attribute-override nodes', () 
     expect(result.success).toBe(true)
   })
 
+  // Rule's backend SocialNetworkEnum accepts 18 names; the SDK previously
+  // allowed only 6, so e.g. a youtube icon was rejected before saving.
+  const socialDoc = (name: string) => ({
+    tagName: 'rcml',
+    children: [
+      {
+        tagName: 'rc-head',
+        children: [
+          {
+            tagName: 'rc-attributes',
+            children: [
+              {
+                tagName: 'rc-social',
+                children: [
+                  { tagName: 'rc-social-element', attributes: { name, href: 'https://example.com/' } },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      { tagName: 'rc-body', children: [] },
+    ],
+  }) as unknown as RcmlDocument
+
+  it.each([
+    'email', 'facebook', 'groupme', 'instagram', 'itunes', 'kik', 'linkedin', 'messenger',
+    'periscope', 'pinterest', 'reddit', 'skype', 'snapchat', 'tiktok', 'web', 'whatsapp',
+    'x', 'youtube',
+  ])('accepts rc-social-element name="%s"', (name) => {
+    expect(safeValidateEmailTemplate(socialDoc(name)).success).toBe(true)
+  })
+
+  it.each(['website', 'twitter', 'myspace'])('rejects rc-social-element name="%s"', (name) => {
+    expect(safeValidateEmailTemplate(socialDoc(name)).success).toBe(false)
+  })
+
   it('rejects an unknown tag inside rc-attributes', () => {
     const doc = {
       tagName: 'rcml',

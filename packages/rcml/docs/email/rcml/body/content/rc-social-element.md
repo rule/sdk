@@ -22,7 +22,7 @@ A single social media profile link inside an `<rc-social>` container. Displays a
 | `icon-shape` | `original` | `original` \| `circle` \| `square` | `circle` | Shape of the icon container. |
 | `icon-size` | — | px or percentage | `24px` | Icon size. Overrides the parent `<rc-social>` `icon-size`. |
 | `line-height` | `120%` | px or percentage | `120%` | Line height for the link label. |
-| `name` | — | `facebook` \| `instagram` \| `linkedin` \| `tiktok` \| `x` \| `web` | `instagram` | Which social network this element represents — a machine-readable slot key, not display text. Use `content` for a visible label. |
+| `name` | — | `email` \| `facebook` \| `groupme` \| `instagram` \| `itunes` \| `kik` \| `linkedin` \| `messenger` \| `periscope` \| `pinterest` \| `reddit` \| `skype` \| `snapchat` \| `tiktok` \| `web` \| `whatsapp` \| `x` \| `youtube` | `instagram` | Which social network this element represents — a machine-readable slot key, not display text. Use `content` for a visible label. |
 | `padding` | `4px` | px, 1–4 values | `4px 8px` | Padding around the entire element. |
 | `padding-top` | — | px or percentage | `4px` | Top padding. |
 | `padding-bottom` | — | px or percentage | `4px` | Bottom padding. |
