@@ -11,6 +11,7 @@
 
 import { RuleApiError } from '../../errors.js';
 import { BaseResource } from '../../core/base-resource.js';
+import { buildQueryString, parseNextPage } from '../../core/query-string.js';
 import type {
   CreateCustomFieldEntry,
   CustomFieldDefinition,
@@ -23,6 +24,9 @@ import type {
 
 // ── Client ────────────────────────────────────────────────────────────────────
 
+/** Page size the v2 `/customizations` endpoint uses when `limit` is omitted. */
+const DEFAULT_GROUPS_PAGE_SIZE = 100;
+
 export class CustomFieldClient extends BaseResource {
   /**
    * Fetch one page of custom field groups.
@@ -31,29 +35,25 @@ export class CustomFieldClient extends BaseResource {
    * {@link iterateGroups}, {@link iterateGroupsPages}, or
    * {@link listAllGroups}.
    *
-   * @param params - Optional parameters.
+   * @param params - Optional parameters: `page` (1-based) and `limit`.
    * @returns Groups on the requested page.
    *
    * @example
    * ```typescript
-   * const page = await client.customField.listGroups({ limit: 20 });
+   * const page = await client.customField.listGroups({ page: 2, limit: 20 });
    * ```
    */
   async listGroups(params?: ListCustomFieldGroupsParams): Promise<CustomFieldGroup[]> {
-    const qs = params?.limit !== undefined ? `?limit=${params.limit}` : '';
-    const wire = await this.transport.get<CustomFieldGroupsListWire>(
-      `/customizations${qs}`,
-      { version: 'v2' }
-    );
+    const { groups } = await this.fetchGroupsPage(params ?? {});
 
-    return (wire.groups ?? []).map(mapGroupWireToEntity);
+    return groups;
   }
 
   /**
    * Iterate through all custom field groups page by page.
    *
    * Automatically requests additional pages as needed and yields each full
-   * page as an array.
+   * page as an array. `page` controls the starting page (default `1`).
    *
    * @param params - Optional parameters.
    * @returns An async iterable of group arrays, one array per page.
@@ -68,15 +68,15 @@ export class CustomFieldClient extends BaseResource {
   async *iterateGroupsPages(
     params: ListCustomFieldGroupsParams = {}
   ): AsyncIterable<CustomFieldGroup[]> {
-    const limit = params.limit ?? 100;
-    let hasMore = true;
+    let page: number | null = params.page ?? 1;
 
-    while (hasMore) {
-      const groups = await this.listGroups({ limit });
+    while (page !== null) {
+      const result = await this.fetchGroupsPage({ ...params, page });
 
-      yield groups;
+      yield result.groups;
 
-      hasMore = groups.length >= limit;
+      // Only ever move forward, so a misbehaving `meta.next` cannot loop.
+      page = result.nextPage !== null && result.nextPage > page ? result.nextPage : null;
     }
   }
 
@@ -221,6 +221,33 @@ export class CustomFieldClient extends BaseResource {
     );
   }
 
+
+  /**
+   * Fetch one page of groups together with the next page number.
+   *
+   * The next page comes from the v2 `meta.next` URL. If the response has no
+   * `meta.next` but the page is full, the next page number is assumed to be
+   * `page + 1`; an empty or short page always ends pagination.
+   */
+  private async fetchGroupsPage(
+    params: ListCustomFieldGroupsParams
+  ): Promise<{ groups: CustomFieldGroup[]; nextPage: number | null }> {
+    const limit = params.limit ?? DEFAULT_GROUPS_PAGE_SIZE;
+    const qs = buildQueryString({ page: params.page, limit: params.limit });
+    const wire = await this.transport.get<CustomFieldGroupsListWire>(
+      `/customizations${qs}`,
+      { version: 'v2' }
+    );
+    const groups = (wire.groups ?? []).map(mapGroupWireToEntity);
+    const currentPage = params.page ?? 1;
+    const nextFromMeta = parseNextPage(wire.meta?.next);
+    const nextPage =
+      groups.length === 0
+        ? null
+        : nextFromMeta ?? (groups.length >= limit ? currentPage + 1 : null);
+
+    return { groups, nextPage };
+  }
 }
 
 // ── Wire ↔ entity mappers ─────────────────────────────────────────────────────

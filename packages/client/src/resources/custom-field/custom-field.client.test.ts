@@ -64,6 +64,17 @@ describe('CustomFieldClient', () => {
       expect(fetchMock.mock.calls[0]![0]).toBe('https://app.rule.io/api/v2/customizations?limit=10');
     });
 
+    it('appends ?page=N&limit=N when both are specified', async () => {
+      fetchMock.mockResolvedValueOnce(createMockResponse({ groups: [WIRE_GROUP] }));
+      const client = createClient(fetchMock);
+
+      await client.listGroups({ page: 2, limit: 10 });
+
+      expect(fetchMock.mock.calls[0]![0]).toBe(
+        'https://app.rule.io/api/v2/customizations?page=2&limit=10'
+      );
+    });
+
     it('returns empty array when none exist', async () => {
       fetchMock.mockResolvedValueOnce(createMockResponse({ groups: [] }));
       const client = createClient(fetchMock);
@@ -73,19 +84,89 @@ describe('CustomFieldClient', () => {
   });
 
   describe('iterateGroupsPages', () => {
-    it('yields page arrays and stops when a page is smaller than limit', async () => {
-      fetchMock
-        .mockResolvedValueOnce(createMockResponse({ groups: [WIRE_GROUP, { id: 2, name: 'Order', fields: [] }] }))
-        .mockResolvedValueOnce(createMockResponse({ groups: [{ id: 3, name: 'Extra', fields: [] }] }));
-      const client = createClient(fetchMock);
+    const BASE = 'https://app.rule.io/api/v2/customizations';
+    const g = (id: number) => ({ id, name: `G${id}`, fields: [] });
 
-      const pages: number[] = [];
+    async function collectPages(
+      client: CustomFieldClient,
+      params?: Parameters<CustomFieldClient['iterateGroupsPages']>[0]
+    ): Promise<number[][]> {
+      const pages: number[][] = [];
 
-      for await (const page of client.iterateGroupsPages({ limit: 2 })) {
-        pages.push(page.length);
+      for await (const page of client.iterateGroupsPages(params)) {
+        pages.push(page.map((group) => group.id));
       }
 
-      expect(pages).toEqual([2, 1]);
+      return pages;
+    }
+
+    it('requests successive pages and follows meta.next', async () => {
+      fetchMock
+        .mockResolvedValueOnce(
+          createMockResponse({ groups: [g(1), g(2)], meta: { next: `${BASE}?page=2&limit=2` } })
+        )
+        .mockResolvedValueOnce(createMockResponse({ groups: [g(3)] }));
+      const client = createClient(fetchMock);
+
+      expect(await collectPages(client, { limit: 2 })).toEqual([[1, 2], [3]]);
+      expect(fetchMock.mock.calls.map((c) => c[0])).toEqual([
+        `${BASE}?page=1&limit=2`,
+        `${BASE}?page=2&limit=2`,
+      ]);
+    });
+
+    it('terminates when the API keeps returning full pages without meta (regression)', async () => {
+      // Before the fix every request was identical (`?limit=2`), so an
+      // account with a full first page re-fetched page 1 forever.
+      fetchMock
+        .mockResolvedValueOnce(createMockResponse({ groups: [g(1), g(2)] }))
+        .mockResolvedValueOnce(createMockResponse({ groups: [g(3), g(4)] }))
+        .mockResolvedValueOnce(createMockResponse({ groups: [] }));
+      const client = createClient(fetchMock);
+
+      expect(await collectPages(client, { limit: 2 })).toEqual([[1, 2], [3, 4], []]);
+      expect(fetchMock.mock.calls.map((c) => c[0])).toEqual([
+        `${BASE}?page=1&limit=2`,
+        `${BASE}?page=2&limit=2`,
+        `${BASE}?page=3&limit=2`,
+      ]);
+    });
+
+    it('stops after a short page when meta.next is absent', async () => {
+      fetchMock.mockResolvedValueOnce(createMockResponse({ groups: [g(1)] }));
+      const client = createClient(fetchMock);
+
+      expect(await collectPages(client, { limit: 2 })).toEqual([[1]]);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('stops on an empty page even if meta.next is present', async () => {
+      fetchMock.mockResolvedValueOnce(
+        createMockResponse({ groups: [], meta: { next: `${BASE}?page=2&limit=2` } })
+      );
+      const client = createClient(fetchMock);
+
+      expect(await collectPages(client, { limit: 2 })).toEqual([[]]);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('stops when meta.next does not advance the page', async () => {
+      fetchMock.mockResolvedValueOnce(
+        createMockResponse({ groups: [g(1), g(2)], meta: { next: `${BASE}?page=1&limit=2` } })
+      );
+      const client = createClient(fetchMock);
+
+      expect(await collectPages(client, { limit: 2 })).toEqual([[1, 2]]);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('starts from params.page and uses the default limit of 100', async () => {
+      fetchMock.mockResolvedValueOnce(createMockResponse({ groups: [g(1)] }));
+      const client = createClient(fetchMock);
+
+      await collectPages(client, { page: 3 });
+
+      expect(fetchMock.mock.calls[0]![0]).toBe(`${BASE}?page=3`);
     });
   });
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildQueryString } from './query-string.js';
+import { buildQueryString, parseNextPage } from './query-string.js';
 
 describe('buildQueryString', () => {
   it('returns an empty string when every value is undefined/null', () => {
@@ -28,5 +28,27 @@ describe('buildQueryString', () => {
 
   it('encodes special characters in keys and values', () => {
     expect(buildQueryString({ 'a&b': 'c d' })).toBe('?a%26b=c%20d');
+  });
+});
+
+describe('parseNextPage', () => {
+  it('extracts the page number from a v2 meta.next URL', () => {
+    expect(
+      parseNextPage('https://app.rule.io/api/v2/customizations?page=2&limit=3&apikey=KEY')
+    ).toBe(2);
+  });
+
+  it('returns null for missing, malformed or page-less URLs', () => {
+    expect(parseNextPage(null)).toBeNull();
+    expect(parseNextPage(undefined)).toBeNull();
+    expect(parseNextPage('')).toBeNull();
+    expect(parseNextPage('not a url')).toBeNull();
+    expect(parseNextPage('https://app.rule.io/api/v2/customizations?limit=3')).toBeNull();
+  });
+
+  it('returns null for non-positive or non-numeric pages', () => {
+    expect(parseNextPage('https://x.test/?page=0')).toBeNull();
+    expect(parseNextPage('https://x.test/?page=-1')).toBeNull();
+    expect(parseNextPage('https://x.test/?page=abc')).toBeNull();
   });
 });

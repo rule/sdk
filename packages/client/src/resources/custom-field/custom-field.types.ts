@@ -65,6 +65,11 @@ export interface CustomFieldGroup {
  */
 export interface ListCustomFieldGroupsParams {
   /**
+   * 1-based page number (default 1). For the iterate/list-all helpers this is
+   * the page to start from.
+   */
+  page?: number;
+  /**
    * Number of groups per page (1–100, default 100).
    */
   limit?: number;

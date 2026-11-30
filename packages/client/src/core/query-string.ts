@@ -32,3 +32,25 @@ export function buildQueryString(params: QueryParamValues): string {
 
   return pairs.length === 0 ? '' : `?${pairs.join('&')}`;
 }
+
+/**
+ * Extract the page number from a v2 `meta.next` URL
+ * (e.g. `https://app.rule.io/api/v2/customizations?page=2&limit=100`).
+ *
+ * Returns `null` when the URL is absent, malformed, or carries no positive
+ * integer `page` parameter — callers treat that as "no more pages".
+ */
+export function parseNextPage(nextUrl: string | null | undefined): number | null {
+  if (!nextUrl) return null;
+
+  try {
+    const pageStr = new URL(nextUrl).searchParams.get('page');
+
+    if (!pageStr) return null;
+    const page = Number.parseInt(pageStr, 10);
+
+    return Number.isFinite(page) && page > 0 ? page : null;
+  } catch {
+    return null;
+  }
+}
