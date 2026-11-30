@@ -250,6 +250,8 @@ The SDK should encode common intent in method names, not force users to remember
 
 Ergonomic helpers do not need to accept the same shape as the raw method.
 
+Type names follow `interface-naming-convention.md`: the raw method's argument is an `XPayload` (request-body shape), the helpers' ergonomic argument an `XInput` (converted into the payload), and the return value an `XResult`.
+
 The raw method should accept the API-shaped payload.
 
 The helpers should accept the most natural application-level shape.

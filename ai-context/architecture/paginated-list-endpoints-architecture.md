@@ -266,7 +266,7 @@ export interface PagePaginationParams {
 
 ### Filters
 
-Filters should be endpoint-specific.
+Filters should be endpoint-specific. Name the type `XFilters` and the enclosing method argument `XParams` (see `interface-naming-convention.md`).
 
 Example:
 

@@ -903,11 +903,11 @@ Package-specific conceptual docs belong in `packages/<name>/docs/` (including RC
 
 ### Page Style Rules
 
-Page-level style rules for docs under `packages/*/docs/` live in `.claude/rules/` and are not repeated here:
+Page-level style rules for docs under `packages/*/docs/` live in `docs-authoring-conventions.md` (next to this document) and are not repeated here:
 
-- `.claude/rules/vitepress-docs-headings.md` — short, concept-focused H2 headings (they form the right-hand "on this page" nav)
-- `.claude/rules/vitepress-docs-cross-references.md` — link to another namespace's page instead of inlining its code
-- `.claude/rules/sms-docs-concepts.md` — structure of the SMS Concepts pages (XML / JSON / programmatic sections; no type definitions)
+- §1 Heading style — short, concept-focused H2 headings (they form the right-hand "on this page" nav)
+- §2 Cross-references — link to another namespace's page instead of inlining its code
+- §3 SMS Concepts pages — XML / JSON / programmatic sections; no type definitions
 
 ### What Belongs in JSDoc
 
