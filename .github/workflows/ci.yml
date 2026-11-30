@@ -102,7 +102,7 @@ jobs:
             test -f "dist/packages/$pkg/src/index.d.ts" || { echo "Missing dist/packages/$pkg/src/index.d.ts"; exit 1; }
             test -f "dist/packages/$pkg/package.json"   || { echo "Missing dist/packages/$pkg/package.json"; exit 1; }
           done
-          echo "All build outputs present for 9 packages."
+          echo "All build outputs present for 10 packages."
 
   docs:
     name: Docs Quality

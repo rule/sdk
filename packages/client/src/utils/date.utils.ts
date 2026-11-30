@@ -7,8 +7,8 @@
  *
  * @example
  * ```typescript
- * client.setCustomFieldData(subscriberId, {
- *   [customFields['Order.Date']]: formatDateForRule(new Date()),
+ * await client.subscribers.upsertCustomFieldData(subscriberId, {
+ *   Order: { Date: formatDateForRule(new Date()) },
  * });
  * ```
  */

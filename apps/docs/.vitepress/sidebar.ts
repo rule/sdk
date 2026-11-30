@@ -67,6 +67,7 @@ export const guideSidebar: DefaultTheme.SidebarItem[] = [
     collapsed: false,
     items: [
       { text: 'Overview', link: '/packages/sdk/' },
+      { text: 'Sending Emails', link: '/packages/sdk/sending-emails' },
     ],
   },
   {
@@ -295,6 +296,7 @@ export const guideSidebar: DefaultTheme.SidebarItem[] = [
             text: 'SMS RCML',
             collapsed: false,
             items: [
+              { text: 'Overview', link: '/packages/rcml/sms/rcml/' },
               { text: 'rc-sms', link: '/packages/rcml/sms/rcml/rc-sms' },
             ],
           },
