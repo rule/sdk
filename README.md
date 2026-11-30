@@ -75,7 +75,7 @@ vendor-norce    ← rcml, template-engine, vendor
 vendor-samfora  ← rcml, template-engine, vendor
 vendor-shopify  ← rcml, template-engine, vendor
 
-sdk (meta)      ← rcml, client       [v0.3.0 release scope]
+sdk (meta)      ← rcml, client       [published: rcml, client, sdk]
 ```
 
 ---
@@ -121,7 +121,7 @@ Releases are orchestrated by [`nx release`](https://nx.dev/features/manage-relea
 feature branches → develop → release PR → main → automated release workflow → (approval) → npm publish
 ```
 
-Merging to `main` triggers CI. npm publishing is **gated by GitHub Environment approval** (`npm-production`) — the workflow auto-prepares the release but a human must approve before anything lands on the registry.
+Merging to `main` triggers CI and the release workflow (`.github/workflows/release.yml`). npm publishing is **gated by GitHub Environment approval** (`npm-production`) — the workflow auto-prepares the release but a human must approve before anything lands on the registry.
 
 ### Merge strategy
 
@@ -156,6 +156,8 @@ git merge --ff-only origin/main
 | `feat!:` / `BREAKING CHANGE:` footer | next beta minor line (same as `feat` during `0.x`) |
 | `chore:`, `docs:`, `test:`, `style:`, `ci:`, `refactor:` | no bump |
 
+Nx Release on its own only increments the beta counter on a prerelease, so the release workflow runs [`.github/scripts/resolve-beta-specifier.mjs`](.github/scripts/resolve-beta-specifier.mjs) first and passes `preminor --preid beta` when a `feat` or breaking commit is found. As in Nx, a commit only counts if it touches a published package (or one it depends on) and is either unscoped or scoped to that package — e.g. `feat(vendor-norce): …` that also edits `packages/sdk` gives a beta increment, not a new minor line.
+
 **Stable (`1.0.0+`):**
 
 | Commit type | Result |
@@ -169,8 +171,8 @@ Scope your commits when a change is package-specific: `fix(client): …`, `feat(
 
 ### npm dist-tags
 
-- Beta releases publish under the **`beta`** dist-tag → `npm install @rule/client@beta`
-- Stable releases publish under **`latest`**
+- All releases, including `0.x` betas, publish under **`latest`** → `npm install @rule/client` installs the newest beta.
+- There is no separate `beta` dist-tag.
 
 ### What gets published
 

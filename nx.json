@@ -62,8 +62,12 @@
         }
       }
     },
-    "publish": {
-      "tag": "beta"
+    "conventionalCommits": {
+      "types": {
+        "perf": {
+          "semverBump": "patch"
+        }
+      }
     }
   }
 }

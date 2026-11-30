@@ -52,7 +52,23 @@ jobs:
         run: |
           OLD_VERSION=$(node -p "require('./packages/sdk/package.json').version")
 
-          npx nx release version --git-commit=false --git-tag=false
+          # On a beta, pass --preid so Nx resolves the current version from the
+          # latest v*-beta.* tag. Without it Nx only accepts stable tags, finds
+          # none, falls back to package.json and diffs against the first commit
+          # in the repo — so every push to main would produce a release.
+          PREID_ARGS=()
+          case "$OLD_VERSION" in *-beta.*) PREID_ARGS=(--preid beta) ;; esac
+
+          # On a 0.x beta, Nx always resolves the bump to `prerelease`. A feat
+          # or breaking commit must start the next beta minor line instead
+          # (0.4.0-beta.19 → 0.5.0-beta.0); see README → Versioning rules.
+          SPECIFIER=$(node .github/scripts/resolve-beta-specifier.mjs)
+
+          if [ "$SPECIFIER" = "preminor" ]; then
+            npx nx release version preminor --preid beta --git-commit=false --git-tag=false
+          else
+            npx nx release version "${PREID_ARGS[@]}" --git-commit=false --git-tag=false
+          fi
 
           NEW_VERSION=$(node -p "require('./packages/sdk/package.json').version")
           echo "version=$NEW_VERSION" >> "$GITHUB_OUTPUT"
