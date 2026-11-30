@@ -17,7 +17,7 @@
 
 import { RCML_SCHEMA_SPEC, RcmlTagNamesEnum, TAGS_WITH_PM_CONTENT } from '../schema/index.js'
 import type { RcmlNodeSpec, RcmlTagName } from '../schema/index.js'
-import { RcmlAttributeValidatorsEnum } from './attr-validators.js'
+import { RcmlAttributeValidatorsEnum, SOCIAL_NETWORK_NAMES } from './attr-validators.js'
 
 /** Permissive view of an arbitrary JSON Schema fragment. */
 type JsonSchema = Record<string, unknown>
@@ -49,9 +49,7 @@ const JSON_SCHEMA_BY_VALIDATOR: Partial<Record<RcmlAttributeValidatorsEnum, Json
   [RcmlAttributeValidatorsEnum.SocialMode]: { enum: ['horizontal', 'vertical'] },
   [RcmlAttributeValidatorsEnum.SocialIconColor]: { enum: ['brand', 'black', 'white'] },
   [RcmlAttributeValidatorsEnum.SocialIconShape]: { enum: ['original', 'circle', 'square'] },
-  [RcmlAttributeValidatorsEnum.SocialNetwork]: {
-    enum: ['facebook', 'instagram', 'linkedin', 'tiktok', 'x', 'web'],
-  },
+  [RcmlAttributeValidatorsEnum.SocialNetwork]: { enum: [...SOCIAL_NETWORK_NAMES] },
   [RcmlAttributeValidatorsEnum.TableLayout]: { enum: ['auto', 'fixed'] },
   [RcmlAttributeValidatorsEnum.Target]: { enum: ['_blank', '_self', '_parent', '_top'] },
   [RcmlAttributeValidatorsEnum.TextDecoration]: {

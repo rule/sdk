@@ -305,13 +305,37 @@ const socialIconShapeSchema = z.enum(['original', 'circle', 'square'], {
 })
 
 /**
- * Which social network an `rc-social-element` represents. Matches Rule's
- * backend `SocialNetworkEnum` — note `'web'` (not `'website'`) for the
- * website slot.
+ * Every `rc-social-element` `name` Rule's backend accepts — mirrors
+ * `SocialNetworkEnum` / `RCMLSocialElement.php`. Note `'web'` (not
+ * `'website'`) for the website slot.
+ *
+ * @internal
  */
-const socialNetworkSchema = z.enum(['facebook', 'instagram', 'linkedin', 'tiktok', 'x', 'web'], {
+export const SOCIAL_NETWORK_NAMES = [
+  'email',
+  'facebook',
+  'groupme',
+  'instagram',
+  'itunes',
+  'kik',
+  'linkedin',
+  'messenger',
+  'periscope',
+  'pinterest',
+  'reddit',
+  'skype',
+  'snapchat',
+  'tiktok',
+  'web',
+  'whatsapp',
+  'x',
+  'youtube',
+] as const
+
+/** Which social network an `rc-social-element` represents. */
+const socialNetworkSchema = z.enum(SOCIAL_NETWORK_NAMES, {
   errorMap: () => ({
-    message: "The value must be 'facebook', 'instagram', 'linkedin', 'tiktok', 'x', or 'web'.",
+    message: `The value must be one of: ${SOCIAL_NETWORK_NAMES.map((n) => `'${n}'`).join(', ')}.`,
   }),
 })
 

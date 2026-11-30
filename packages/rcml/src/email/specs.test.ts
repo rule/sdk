@@ -49,9 +49,11 @@ describe('rcmlSpec', () => {
     }
   })
 
-  it('rc-social-element name exposes the six social-network allowedValues, including "web" not "website"', () => {
+  it('rc-social-element name exposes every backend SocialNetworkEnum value, including "web" not "website"', () => {
     expect(rcmlSpec.tags['rc-social-element'].attributes['name'].allowedValues).toEqual([
-      'facebook', 'instagram', 'linkedin', 'tiktok', 'x', 'web',
+      'email', 'facebook', 'groupme', 'instagram', 'itunes', 'kik', 'linkedin', 'messenger',
+      'periscope', 'pinterest', 'reddit', 'skype', 'snapchat', 'tiktok', 'web', 'whatsapp',
+      'x', 'youtube',
     ])
   })
 })
