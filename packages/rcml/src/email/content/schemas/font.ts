@@ -21,5 +21,5 @@ export const FontAttrsSchema = z
   .refine(
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     (attrs) => Object.values(attrs).some((v) => v !== undefined),
-    { message: ':font must have at least one attribute set — a bare :font[text]{} is invalid' },
+    { error: ':font must have at least one attribute set — a bare :font[text]{} is invalid' },
   )

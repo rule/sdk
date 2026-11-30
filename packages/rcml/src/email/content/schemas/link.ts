@@ -8,7 +8,7 @@ import { z } from 'zod'
  */
 export const LinkAttrsSchema = z
   .object({
-    href: z.string().min(1, { message: ':link href must not be empty' }),
+    href: z.string().min(1, { error: ':link href must not be empty' }),
     target: z.literal('_blank').optional(),
     'no-tracked': z.enum(['true', 'false']).optional(),
   })
