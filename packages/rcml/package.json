@@ -33,14 +33,14 @@
     "@types/mdast": "^4.0.4",
     "@types/unist": "^3.0.3",
     "ajv": "^8.17.1",
-    "fast-xml-parser": "^5.7.0",
+    "fast-xml-parser": "^5.12.1",
     "mdast-util-directive": "^3.0.0",
     "prosemirror-model": "^1.24.1",
     "remark-directive": "^3.0.0",
     "remark-parse": "^11.0.0",
     "unified": "^11.0.5",
     "vfile": "^6.0.3",
-    "zod": "^3.23.8"
+    "zod": "^4.6.7"
   },
   "engines": {
     "node": ">=20"

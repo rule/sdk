@@ -9,7 +9,7 @@ export const SmsPlaceholderAttrsSchema = z
   .object({
     type: z.enum(['CustomField', 'Subscriber', 'User', 'RemoteContent', 'Date', 'Link']),
     original: z.string(),
-    name: z.string().min(1, { message: '::placeholder name must not be empty' }),
+    name: z.string().min(1, { error: '::placeholder name must not be empty' }),
     value: z.string().optional(),
     'max-length': z.string().optional(),
   })
