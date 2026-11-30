@@ -59,22 +59,22 @@ All vendor packages and `template-engine` are private (not published). The docs 
 - The three released packages share a single fixed version (`projectsRelationship: "fixed"`); private packages are not versioned by Nx Release
 - Releases triggered by merge to `main`, version calculated from conventional commits
 - Changelogs: root `CHANGELOG.md` + `packages/{name}/CHANGELOG.md`
-- npm dist-tag: `beta` during `0.x` phase (`release.publish.tag` in `nx.json`); `latest` after `1.0.0`
+- npm dist-tag: every release, `0.x` betas included, publishes under `latest`; there is no `beta` dist-tag (see `versioning-and-release.strategy.md` → Prerelease Channels)
 
 ### Existing Documentation
 
-| File | Size | Notes |
-|---|---|---|
-| `packages/client/docs/` | 30 pages | `@rule/client` conceptual docs — synced into the site |
-| `packages/rcml/docs/` | 72 pages | `@rule/rcml` email + SMS docs — synced into the site |
-| `packages/sdk/docs/` | 2 pages | `@rule/sdk` overview — synced into the site |
-| `apps/docs/src/` | 4 pages | Homepage + cross-package guides (getting started, contributing, migration) |
-| `packages/sdk/README.md` | 39 lines | Short npm overview linking to the docs site |
-| `packages/template-engine/README.md` | 232 lines | Template authoring syntax reference |
-| `packages/client/README.md` | 20 lines | Minimal overview |
-| `packages/rcml/README.md` | 19 lines | Feature list |
-| `packages/vendor-bookzen/docs/rule-setup.md` | — | Rule.io account setup guide (private package, not synced) |
-| Root `README.md` | 276 lines | Monorepo guide (dev workflow, release process, docs site commands) |
+| File | Notes |
+|---|---|
+| `packages/client/docs/` | `@rule/client` conceptual docs — synced into the site |
+| `packages/rcml/docs/` | `@rule/rcml` email + SMS docs — synced into the site |
+| `packages/sdk/docs/` | `@rule/sdk` overview and sending-emails guide — synced into the site |
+| `apps/docs/src/` | Homepage + cross-package guides (getting started, contributing, migration) |
+| `packages/sdk/README.md` | Short npm overview linking to the docs site |
+| `packages/template-engine/README.md` | Template authoring syntax reference |
+| `packages/client/README.md` | Minimal overview |
+| `packages/rcml/README.md` | Feature list |
+| `packages/vendor-bookzen/docs/rule-setup.md` | Rule.io account setup guide (private package, not synced) |
+| Root `README.md` | Monorepo guide (dev workflow, release process, docs site commands) |
 
 Among private packages, only `vendor-bookzen` has a `docs/` subdirectory; `vendor-norce` and `vendor-bookvisit` have READMEs only.
 
@@ -83,7 +83,7 @@ Among private packages, only `vendor-bookzen` has a `docs/` subdirectory; `vendo
 - `apps/docs/` is the only project under `apps/`.
 - Package manager is npm workspaces. No `pnpm-workspace.yaml`, no `packageManager` field in root `package.json`.
 - Nx 22.7.0, TypeScript 5.9, NodeNext ESM module resolution.
-- `ci.yml` uses `paths-ignore: '*.md'`, which only matches root-level Markdown files — edits under `packages/*/docs/` and `apps/docs/src/` still trigger CI, including its `docs` job. Deployment lives in a separate `docs.yml` workflow.
+- `ci.yml` uses `paths-ignore: '*.md'` (plus `ai-context/**`), which only matches root-level Markdown files — edits under `packages/*/docs/` and `apps/docs/src/` still trigger CI, including its `docs` job. Deployment lives in a separate `docs.yml` workflow.
 
 ---
 
@@ -478,19 +478,7 @@ All targets use the `nx:run-commands` executor and run from the workspace root.
 
 **Cached**: yes (`"cache": true`). `"parallel": false` so the commands run in order.
 
-**Inputs** (concrete globs — do not use `packages/*` wildcards that would include private packages):
-```
-{workspaceRoot}/packages/client/src/**/*.ts     (minus *.test.ts, *.spec.ts)
-{workspaceRoot}/packages/rcml/src/**/*.ts       (minus *.test.ts, *.spec.ts)
-{workspaceRoot}/packages/sdk/src/**/*.ts
-{workspaceRoot}/packages/client/docs/**
-{workspaceRoot}/packages/rcml/docs/**
-{workspaceRoot}/packages/sdk/docs/**
-{workspaceRoot}/typedoc.json
-{workspaceRoot}/tsconfig.typedoc.json
-{projectRoot}/scripts/sync-package-docs.ts
-{projectRoot}/scripts/docs-packages.ts
-```
+**Inputs**: concrete globs over the public packages' sources and `docs/`, the TypeDoc configs and the sync scripts — do not use `packages/*` wildcards that would include private packages. The authoritative list is `targets.generate.inputs` in `apps/docs/project.json`; see the summary in [§13](#13-ci-and-caching-considerations).
 
 **Outputs**:
 - `{workspaceRoot}/apps/docs/src/api`
@@ -522,10 +510,7 @@ This keeps `project.json` clean and the logic in version-controlled TypeScript. 
 
 **Depends on**: the `generate` target in the same project. In `project.json`, expressed as `"dependsOn": ["generate"]`.
 
-**Inputs**:
-- `{projectRoot}/src/**`, excluding the generated `src/api/**` and `src/packages/**`
-- `{projectRoot}/.vitepress/config.mts`, `{projectRoot}/.vitepress/sidebar.ts`
-- The same public-package source, `docs/**`, `typedoc.json` and `tsconfig.typedoc.json` inputs as `generate` (they stand in for the excluded generated content)
+**Inputs**: `targets.build.inputs` in `apps/docs/project.json` — summarised in [§13](#13-ci-and-caching-considerations).
 
 **Outputs**:
 - `{workspaceRoot}/apps/docs/.vitepress/dist`
@@ -567,7 +552,7 @@ vitepress dev apps/docs
 
 **Cached**: yes. No outputs.
 
-**Inputs**: public-package sources (minus tests), `typedoc.json`, `tsconfig.typedoc.json`.
+**Inputs**: `targets.check.inputs` in `apps/docs/project.json` — summarised in [§13](#13-ci-and-caching-considerations).
 
 **Command**:
 ```bash
@@ -640,7 +625,7 @@ The generated static site is published to a dedicated `gh-pages` branch. GitHub 
 
 **Implemented**: Deploy on every push to `main`.
 
-Rationale: The existing `release.yml` already commits and tags on `main` after a version bump. Deploying docs on every `main` push keeps docs in sync with the latest stable code.
+Rationale: deploying on every `main` push keeps docs in sync with the latest released code. Note that the release workflow's version-bump commit (`chore(release): vX.Y.Z [skip ci]`) does **not** trigger a deploy — `[skip ci]` suppresses all push-triggered workflows — so the deployed site is built from the merge commit just before the bump. Anything that reads the version at build time (e.g. a version badge from `packages/sdk/package.json`) would show the previous version unless the deploy is also triggered by the release workflow or the tag.
 
 **Manual trigger** (`workflow_dispatch`) is also available for re-deploys without a code push. A `concurrency` group (`${{ github.workflow }}-${{ github.ref }}`, `cancel-in-progress: true`) cancels an in-flight deploy when a newer push arrives.
 
@@ -802,7 +787,7 @@ gh-pages/
 1. The release workflow is triggered by a **release tag** (e.g., `v1.0.0`). Immutable version folders must correspond to release tags, not arbitrary `main` commits.
 2. It checks out the tagged commit, runs `generate` + `build` with a version-specific base path (e.g., `DOCS_BASE=/sdk/v1.0/`).
 3. It publishes the output to `gh-pages/vX.Y/` using `destination_dir: vX.Y` and `keep_files: true`.
-4. It also updates `gh-pages/latest/` using a second publish step with `destination_dir: latest` and `keep_files: true`.
+4. It also updates `gh-pages/latest/` with a **separate** build using `DOCS_BASE=/sdk/latest/` (the `vX.Y` output cannot be reused — its base points at `/sdk/vX.Y/`), published with `destination_dir: latest` and `keep_files: true`.
 5. **Existing version folders are preserved as-is.** Historical versions are never regenerated.
 
 `/latest/` may also be updated on every `main` push (the existing beta workflow) to keep it current between releases. The choice between "update latest on every main push" vs "update latest only on release tags" is a workflow preference to decide at implementation time.
@@ -997,11 +982,11 @@ apps/docs/src/public/                    ← docs-specific static assets (not cr
 
 | Target | Inputs | Outputs |
 |---|---|---|
-| `generate` | `packages/{client,rcml,sdk}/src/**/*.ts` (client/rcml exclude `*.test.ts`/`*.spec.ts`), `packages/{client,rcml,sdk}/docs/**`, `typedoc.json`, `tsconfig.typedoc.json`, sync script, `docs-packages.ts` | `apps/docs/src/api`, `apps/docs/src/packages` |
-| `build` | `apps/docs/src/**` minus `src/api/**` and `src/packages/**`, `.vitepress/config.mts`, `.vitepress/sidebar.ts`, `scripts/docs-packages.ts`, plus the same public-package source/docs and TypeDoc config inputs as `generate` | `apps/docs/.vitepress/dist` |
-| `check` | `packages/{client,rcml,sdk}/src/**/*.ts` (client/rcml exclude tests), `typedoc.json`, `tsconfig.typedoc.json` | none |
+| `generate` | `packages/{client,rcml,sdk}/src/**/*.ts` (client/rcml exclude `*.test.ts`/`*.spec.ts`), `packages/{client,rcml,sdk}/docs/**`, `typedoc.json`, `tsconfig.typedoc.json`, root `tsconfig.json` (extended by `tsconfig.typedoc.json`), `scripts/sync-package-docs.ts`, `scripts/docs-packages.ts` | `apps/docs/src/api`, `apps/docs/src/packages` |
+| `build` | `apps/docs/src/**` minus `src/api/**` and `src/packages/**`, `.vitepress/config.mts`, `.vitepress/sidebar.ts`, `scripts/docs-packages.ts`, `scripts/sync-package-docs.ts`, the `DOCS_BASE` env var, plus the same public-package source/docs and TypeDoc config inputs as `generate` | `apps/docs/.vitepress/dist` |
+| `check` | `packages/{client,rcml,sdk}/src/**/*.ts` (client/rcml exclude tests), `typedoc.json`, `tsconfig.typedoc.json`, root `tsconfig.json` | none |
 
-`build` excludes the generated directories from its own inputs and instead lists the sources they are generated from, so its cache key tracks the real source of truth.
+`build` excludes the generated directories from its own inputs and instead lists the sources they are generated from (including the sync script that produces `src/packages/**`), so its cache key tracks the real source of truth. `DOCS_BASE` is an env input because it changes every URL in the output: building twice with different bases must not be a cache hit. The authoritative lists are the `inputs` in `apps/docs/project.json`.
 
 Inputs are listed per public package explicitly. Do not use `packages/*` wildcards in Nx inputs — that would cause unnecessary cache misses on changes to private packages (vendor presets, template-engine) that do not affect docs.
 
@@ -1081,7 +1066,7 @@ Since `generate` depends on package source files (not built JS), the packages do
 
 ### Phase 2: Add Package Docs Convention
 
-**Status**: Done. `packages/sdk/README.md` is now 39 lines; there is no separate `installation.md` — installation is a section of `getting-started.md`.
+**Status**: Done. `packages/sdk/README.md` is now a short overview; there is no separate `installation.md` — installation is a section of `getting-started.md`.
 
 **Changes**:
 - Create `packages/client/docs/`, `packages/rcml/docs/`, and `packages/sdk/docs/` directories.
@@ -1185,7 +1170,7 @@ Since `generate` depends on package source files (not built JS), the packages do
 **Changes** (deferred to post-beta):
 - Add a release tag-triggered workflow (or extend `release.yml`) to build and publish version snapshots.
 - The workflow checks out the release tag (e.g., `v1.0.0`), runs `generate` + `build` with `DOCS_BASE=/sdk/v1.0/`, and publishes to `gh-pages/v1.0/` using `destination_dir: v1.0` and `keep_files: true`.
-- A second publish step updates `gh-pages/latest/` from the same build output.
+- A second build with `DOCS_BASE=/sdk/latest/` (not the `v1.0` output, whose base is `/sdk/v1.0/`) updates `gh-pages/latest/`. `DOCS_BASE` is an input of the `build` target, so the second build is not served from the Nx cache.
 - The main branch `docs.yml` workflow continues to update `/latest/` on every `main` push (or is changed to only update on tags, depending on the chosen release flow).
 - Add a version selector to the VitePress navbar.
 

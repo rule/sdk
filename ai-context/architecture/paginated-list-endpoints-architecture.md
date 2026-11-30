@@ -244,7 +244,7 @@ Current state: only `pagination` and `filters` are used by implemented endpoints
 
 ### Pagination
 
-For page-based API endpoints (defined in `packages/client/src/shared.types.ts`, reused by every paginated namespace):
+For page-based API endpoints (defined in `packages/client/src/shared.types.ts` and used by every page-based namespace except `customField`, which takes flat `{ page, limit }`). Note the JSDoc's "maps to `per_page`" is only true for v3 endpoints — v2 endpoints (`tags.listTags`, `subscribers.listSubscribersByTagIds`) send `pageSize` as `limit`; see the wire column in [Current Implementations](#current-implementations):
 
 ```ts
 export interface PagePaginationParams {
@@ -428,7 +428,7 @@ async *iterateCustomFieldDataPages(
 }
 ```
 
-The iterator always resolves a concrete `pageSize` (falling back to a per-endpoint default) and sends it explicitly, so the stop check compares against a known value.
+The iterator always resolves a concrete `pageSize` (falling back to a per-endpoint default) and sends it explicitly, so the stop check compares against a known value. If the endpoint documents a maximum page size, cap `pageSize` at it (as `customField.iterateGroupsPages()` does with 100): an API that silently clamps a larger request returns "short" pages, and the length check below would stop after the first page. The other namespaces do not cap today.
 
 The stop condition is based on `result.data.length < pageSize` (an empty page also stops) when the API does not return `total`, `totalPages`, `hasMore`, or `nextPage`.
 
@@ -685,7 +685,7 @@ There is no shared pagination utility in `packages/client/src/core`; each namesp
 
 ## Current Implementations
 
-All paginated families below follow the four-method pattern and implement the helpers on top of the primitive. Unit tests live next to each client as `packages/client/src/resources/<namespace>/<namespace>.client.test.ts`.
+All page-based families below follow the four-method pattern and implement the helpers on top of the primitive. Unit tests live next to each client as `packages/client/src/resources/<namespace>/<namespace>.client.test.ts`.
 
 | Namespace | Method family (`listX` / `iterateX` / `iterateXPages` / `listAllX`) | Params type | `listX()` returns | Default `pageSize` in iterators | Wire pagination params |
 |-----------|-----------------------------------|-------------|-------------------|------------------------|------------------------|
@@ -707,7 +707,9 @@ Known deviations from this document:
 - **`customField.listGroups()`** — uses flat `{ page, limit }` params instead of the canonical nested `pagination` group (kept flat for backward compatibility; `page` was added in PR #196). `iterateGroupsPages()` calls `listGroups()` with an explicit `limit` (default 100, capped at the API maximum of 100), starts at `params.page ?? 1`, and ends on a short page like the other namespaces; it ignores the v2 `meta.next` URL. Because the endpoint's `page` support has not been verified against a live account with more than 100 groups, it also skips groups it has already yielded (by `id`) and stops when a non-empty page brings no new groups — so it terminates even if the API ignores `page` or repeats the last page for out-of-range pages. (Before PR #196 it re-requested page 1 indefinitely once the first page was full.)
 - **`automations.listAutomations()`** — name search lives under `filters.query`, not a `search` group.
 
-List methods that are **not** paginated (one request, full array, no helpers): `dynamicSets.listDynamicSets(messageId)`, `messages.listCampaignMessages(campaignId)`, `messages.listAutomationMessages(automationId)`, `apiKeys.list()`, `brandStyles.list()`.
+Token-paginated (no helpers): **`exports.statistics(params)`** takes `nextPageToken` (wire `next_page_token`) and returns `ExportStatisticsResult` (`{ data, nextPageToken? }`); callers loop while `nextPageToken` is set. It does not follow the four-method pattern — there are no `iterateStatistics` / `listAllStatistics` helpers.
+
+List methods that are **not** paginated (one request, full array, no helpers): `dynamicSets.listDynamicSets(messageId)`, `messages.listCampaignMessages(campaignId)`, `messages.listAutomationMessages(automationId)`, `apiKeys.list()`, `brandStyles.list()`, `exports.dispatchers(params)`, `exports.subscribers(params)`.
 
 ---
 
