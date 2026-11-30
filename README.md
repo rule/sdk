@@ -63,9 +63,9 @@ import { RuleClient, createBrandTemplate } from '@rule/sdk';
 Clean DAG, no cycles — `←` reads as "depends on"; workspace edges only, external runtime deps live in each package's `package.json`:
 
 ```
-template-engine
+rcml
 
-rcml            ← template-engine
+template-engine ← rcml
 client          ← rcml
 
 vendor          ← rcml
@@ -156,7 +156,7 @@ git merge --ff-only origin/main
 | `feat!:` / `BREAKING CHANGE:` footer | next beta minor line (same as `feat` during `0.x`) |
 | `chore:`, `docs:`, `test:`, `style:`, `ci:`, `refactor:` | no bump |
 
-Nx Release on its own only increments the beta counter on a prerelease, so the release workflow runs [`.github/scripts/resolve-beta-specifier.mjs`](.github/scripts/resolve-beta-specifier.mjs) first and passes `preminor --preid beta` when a `feat` or breaking commit is found. As in Nx, a commit only counts if it touches a published package (or one it depends on) and is either unscoped or scoped to that package — e.g. `feat(vendor-norce): …` that also edits `packages/sdk` gives a beta increment, not a new minor line.
+Nx Release on its own only increments the beta counter on a prerelease, so the release workflow runs [`.github/scripts/resolve-version-args.mjs`](.github/scripts/resolve-version-args.mjs) first and passes `preminor --preid beta` when a `feat` or breaking commit is found. As in Nx, a commit only counts if it touches a published package (or one it depends on) and is either unscoped or scoped to that package — e.g. `feat(vendor-norce): …` that also edits `packages/sdk` gives a beta increment, not a new minor line.
 
 **Stable (`1.0.0+`):**
 
@@ -167,7 +167,7 @@ Nx Release on its own only increments the beta counter on a prerelease, so the r
 | `feat!:` / `BREAKING CHANGE:` footer | major |
 | `chore:`, `docs:`, `test:`, `style:`, `ci:`, `refactor:` | no bump |
 
-Scope your commits when a change is package-specific: `fix(client): …`, `feat(rcml): …`.
+Scope your commits when a change is package-specific: `fix(client): …`, `feat(rcml): …`. Separate multiple scopes with a comma — `feat(client,rcml): …`. Nx Release does not recognise `/` as a separator: it treats `feat(client/rcml): …` as scoped to neither package, so after `1.0.0` it would only produce a patch. (The beta script accepts `/` too.)
 
 ### npm dist-tags
 

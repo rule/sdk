@@ -1,12 +1,7 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { DefaultTheme } from 'vitepress';
-
-const API_PACKAGES: { dir: string; label: string }[] = [
-  { dir: 'client/src', label: '@rule/client' },
-  { dir: 'rcml/src', label: '@rule/rcml' },
-  { dir: 'sdk/src', label: '@rule/sdk' },
-];
+import { API_PACKAGES } from '../scripts/docs-packages';
 
 const CATEGORIES: { dir: string; label: string }[] = [
   { dir: 'classes', label: 'Classes' },
@@ -31,7 +26,9 @@ export function buildApiSidebar(srcDir: string): DefaultTheme.SidebarItem[] {
 
   if (!existsSync(apiDir)) return [];
 
-  return API_PACKAGES.map(({ dir, label }) => {
+  return API_PACKAGES.map((pkg) => {
+    const dir = `${pkg}/src`;
+    const label = `@rule/${pkg}`;
     const pkgDir = join(apiDir, dir);
     const items: DefaultTheme.SidebarItem[] = [{ text: 'Overview', link: `/api/${dir}/` }];
 
