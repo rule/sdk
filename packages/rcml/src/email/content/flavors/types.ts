@@ -17,7 +17,7 @@ import type { ZodType } from 'zod'
  * const myFlavor: FlavorConfig = {
  *   name: 'My Flavor',
  *   allowedBlockNodes: new Set(['list', 'listItem']),
- *   allowedTextDirectives: new Map([['font', z.object({ 'font-weight': z.string() }).passthrough()]]),
+ *   allowedTextDirectives: new Map([['font', z.object({ 'font-weight': z.string() }).loose()]]),
  *   allowedLeafDirectives: new Map(),
  *   allowedContainerDirectives: new Map(),
  * }
