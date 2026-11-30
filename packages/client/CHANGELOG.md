@@ -1,3 +1,14 @@
+## 0.4.0-beta.19 (2026-11-30)
+
+### 🩹 Fixes
+
+- **templates:** remove the redundant "Certified by Rule" footer line ([5f269371](https://github.com/rule/sdk/commit/5f269371))
+
+### ❤️ Thank You
+
+- Claude Opus 5.5
+- Sam
+
 ## 0.4.0-beta.18 (2026-10-14)
 
 ### 🩹 Fixes

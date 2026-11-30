@@ -1,3 +1,66 @@
+## 0.4.0-beta.19 (2026-11-30)
+
+### 🚀 Features
+
+- **template-engine:** expose brand colours to templates as brand.* ([ac38b6fb](https://github.com/rule/sdk/commit/ac38b6fb))
+- **template-engine:** expose brand colours to templates as brand.* ([#189](https://github.com/rule/sdk/pull/189))
+- **vendor-bookvisit:** add BookVisit preset with booking converter ([a1fad9ed](https://github.com/rule/sdk/commit/a1fad9ed))
+- **vendor-bookvisit:** add BookVisit preset with booking converter ([#191](https://github.com/rule/sdk/pull/191))
+- **vendor-norce:** add Norce preset with field and tag schemas ([7f9b47fd](https://github.com/rule/sdk/commit/7f9b47fd))
+- **vendor-norce:** add Norce order-confirmation template ([5bf87cc1](https://github.com/rule/sdk/commit/5bf87cc1))
+- **vendor-norce:** add Norce shipping-update template ([4f37bfed](https://github.com/rule/sdk/commit/4f37bfed))
+- **vendor-norce:** add Norce order-cancellation template ([5789e7a0](https://github.com/rule/sdk/commit/5789e7a0))
+- **vendor-norce:** add Norce preset with field and tag schemas ([#185](https://github.com/rule/sdk/pull/185))
+- **vendor-norce:** add Norce order-confirmation template ([#186](https://github.com/rule/sdk/pull/186))
+- **vendor-norce:** add Norce shipping-update template ([#187](https://github.com/rule/sdk/pull/187))
+- **vendor-norce:** add Norce order-cancellation template ([#188](https://github.com/rule/sdk/pull/188))
+- ⚠️  **vendor-shopify:** redesign order-confirmation as brand-coloured cards ([a7e9339b](https://github.com/rule/sdk/commit/a7e9339b))
+- ⚠️  **vendor-shopify:** redesign order-confirmation as brand-coloured cards ([#190](https://github.com/rule/sdk/pull/190))
+
+### 🩹 Fixes
+
+- ⚠️  **rcml:** emit loop values as [LoopValue:<key>.<index>] ([058ad4ec](https://github.com/rule/sdk/commit/058ad4ec))
+- ⚠️  **rcml:** emit loop values as [LoopValue:<key>.<index>] ([#183](https://github.com/rule/sdk/pull/183))
+- **rcml:** accept all backend SocialNetworkEnum names in rc-social-element ([c2333909](https://github.com/rule/sdk/commit/c2333909))
+- **rcml:** accept all backend SocialNetworkEnum names in rc-social-element ([#193](https://github.com/rule/sdk/pull/193))
+- **rcml:** upgrade zod to v4 and patch vulnerable runtime deps ([38683409](https://github.com/rule/sdk/commit/38683409))
+- **rcml:** upgrade zod to v4 and patch vulnerable runtime deps ([#194](https://github.com/rule/sdk/pull/194))
+- **templates:** remove the redundant "Certified by Rule" footer line ([5f269371](https://github.com/rule/sdk/commit/5f269371))
+- **templates:** remove the redundant "Certified by Rule" footer line ([#182](https://github.com/rule/sdk/pull/182))
+- **templates:** don't crash on partial heroHeading or support link ([6c647f3f](https://github.com/rule/sdk/commit/6c647f3f))
+- **templates:** render legal.text in the shipping-update email ([d17d7d43](https://github.com/rule/sdk/commit/d17d7d43))
+- **vendor-bookvisit:** stricter email check, expose lifecycleTag ([#191](https://github.com/rule/sdk/issues/191))
+- **vendor-shopify:** align fields and template bindings with Shopify docs ([d1cc4fb5](https://github.com/rule/sdk/commit/d1cc4fb5))
+- **vendor-shopify:** line-item name key is `title`, not `name` ([7aef6daf](https://github.com/rule/sdk/commit/7aef6daf))
+- **vendor-shopify:** add Order.OrderId and Order.OrderDate from live sync ([5e4cbe34](https://github.com/rule/sdk/commit/5e4cbe34))
+- **vendor-shopify:** align fields and template bindings with Shopify docs ([#181](https://github.com/rule/sdk/pull/181))
+- **vendor-shopify:** keep order-confirmation line items in one loop slot ([45840c01](https://github.com/rule/sdk/commit/45840c01))
+
+### ⚠️  Breaking Changes
+
+- **vendor-shopify:** redesign order-confirmation as brand-coloured cards  ([#190](https://github.com/rule/sdk/pull/190))
+- **vendor-shopify:** redesign order-confirmation as brand-coloured cards  ([a7e9339b](https://github.com/rule/sdk/commit/a7e9339b))
+  OrderConfirmationTemplateCopy changed.
+  Removed: orderRefRow, lineItemsHeading.
+  Added: stepConfirmed, stepShipped, stepDelivered, helpLine, valueCell.
+  Label keys (orderDateRow, paymentRow, inlineItemsRow, inlineShippingRow,
+  subtotalRow, discountRow, taxRow, shippingCostRow, totalRow) no longer
+  take a value parameter: override them with the label only, e.g.
+  `{ totalRow: 'Summa' }` instead of `{ totalRow: 'Summa: {{total}}' }`.
+  Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+- **rcml:** emit loop values as [LoopValue:<key>.<index>]  ([#183](https://github.com/rule/sdk/pull/183))
+- **rcml:** emit loop values as [LoopValue:<key>.<index>]  ([058ad4ec](https://github.com/rule/sdk/commit/058ad4ec))
+  createLoopValue/createLoopValueNode `index` now means
+  the column slot and defaults to '1' instead of the key; a non-numeric
+  index throws. Templates built with the old token must be regenerated.
+  Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### ❤️ Thank You
+
+- Claude Opus 5.5
+- Oleksandr Ryzhyk @webmarket7
+- Sam
+
 ## 0.4.0-beta.18 (2026-10-14)
 
 ### 🩹 Fixes

@@ -1,3 +1,15 @@
+## 0.4.0-beta.19 (2026-11-30)
+
+### 🚀 Features
+
+- **vendor-bookvisit:** add BookVisit preset with booking converter ([a1fad9ed](https://github.com/rule/sdk/commit/a1fad9ed))
+- **vendor-norce:** add Norce preset with field and tag schemas ([7f9b47fd](https://github.com/rule/sdk/commit/7f9b47fd))
+
+### ❤️ Thank You
+
+- Claude Opus 5.5
+- Sam
+
 ## 0.4.0-beta.18 (2026-10-14)
 
 This was a version bump only for sdk to align it with other projects, there were no code changes.

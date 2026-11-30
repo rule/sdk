@@ -1,3 +1,25 @@
+## 0.4.0-beta.19 (2026-11-30)
+
+### 🩹 Fixes
+
+- **rcml:** upgrade zod to v4 and patch vulnerable runtime deps ([38683409](https://github.com/rule/sdk/commit/38683409))
+- **rcml:** accept all backend SocialNetworkEnum names in rc-social-element ([c2333909](https://github.com/rule/sdk/commit/c2333909))
+- ⚠️  **rcml:** emit loop values as [LoopValue:<key>.<index>] ([058ad4ec](https://github.com/rule/sdk/commit/058ad4ec))
+
+### ⚠️  Breaking Changes
+
+- **rcml:** emit loop values as [LoopValue:<key>.<index>]  ([058ad4ec](https://github.com/rule/sdk/commit/058ad4ec))
+  createLoopValue/createLoopValueNode `index` now means
+  the column slot and defaults to '1' instead of the key; a non-numeric
+  index throws. Templates built with the old token must be regenerated.
+  Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### ❤️ Thank You
+
+- Claude Opus 5.5
+- Oleksandr Ryzhyk
+- Sam
+
 ## 0.4.0-beta.18 (2026-10-14)
 
 ### 🩹 Fixes
