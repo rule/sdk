@@ -475,10 +475,10 @@ describe('convert() — error handling', () => {
   })
 })
 
-// ─── SCHEMA.md sample verification ───────────────────────────────────────────
+// ─── Editor sample verification ──────────────────────────────────────────────
 
-describe('convert() — SCHEMA.md sample', () => {
-  it('matches the documented sample JSON structure', () => {
+describe('convert() — editor sample', () => {
+  it('matches the Milkdown editor doc.toJSON() structure for a sample document', () => {
     // "Hello world, click here [subscriber placeholder]" centered
     const input = [
       ':::align{value="center"}',

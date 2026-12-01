@@ -25,6 +25,7 @@
         "{workspaceRoot}/packages/sdk/docs/**",
         "{workspaceRoot}/typedoc.json",
         "{workspaceRoot}/tsconfig.typedoc.json",
+        "{workspaceRoot}/tsconfig.json",
         "{projectRoot}/scripts/sync-package-docs.ts",
         "{projectRoot}/scripts/docs-packages.ts"
       ],
@@ -48,6 +49,7 @@
         "!{projectRoot}/src/packages/**",
         "{projectRoot}/.vitepress/config.mts",
         "{projectRoot}/.vitepress/sidebar.ts",
+        "{projectRoot}/scripts/docs-packages.ts",
         "{workspaceRoot}/packages/client/src/**/*.ts",
         "!{workspaceRoot}/packages/client/src/**/*.test.ts",
         "!{workspaceRoot}/packages/client/src/**/*.spec.ts",
@@ -59,7 +61,10 @@
         "{workspaceRoot}/packages/rcml/docs/**",
         "{workspaceRoot}/packages/sdk/docs/**",
         "{workspaceRoot}/typedoc.json",
-        "{workspaceRoot}/tsconfig.typedoc.json"
+        "{workspaceRoot}/tsconfig.typedoc.json",
+        "{workspaceRoot}/tsconfig.json",
+        "{projectRoot}/scripts/sync-package-docs.ts",
+        { "env": "DOCS_BASE" }
       ],
       "options": {
         "command": "vitepress build apps/docs"
@@ -92,7 +97,8 @@
         "!{workspaceRoot}/packages/rcml/src/**/*.spec.ts",
         "{workspaceRoot}/packages/sdk/src/**/*.ts",
         "{workspaceRoot}/typedoc.json",
-        "{workspaceRoot}/tsconfig.typedoc.json"
+        "{workspaceRoot}/tsconfig.typedoc.json",
+        "{workspaceRoot}/tsconfig.json"
       ],
       "outputs": [],
       "options": {

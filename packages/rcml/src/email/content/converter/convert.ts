@@ -19,7 +19,8 @@ import { rcmlSchema } from './schema.js'
  * Convert a validated IR document into a real ProseMirror `Node`.
  *
  * The returned node's `.toJSON()` output exactly matches `doc.toJSON()` from the
- * Milkdown editor running the RFM preset, as documented in `ai-context/SCHEMA.md`.
+ * Milkdown editor running the RFM preset, as documented in the RCML content
+ * reference (`packages/rcml/docs/email/content/` — one page per node and mark).
  *
  * @param ir     - Typed IR produced by `transform()`
  * @param schema - Defaults to `rcmlSchema`; pass a custom schema only for testing
