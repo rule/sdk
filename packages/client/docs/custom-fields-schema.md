@@ -9,8 +9,8 @@ This page covers managing the **schema** — defining groups and fields. For rea
 Use the method that fits your use case:
 
 ```typescript
-// One page — for UI tables or manual pagination
-const page = await client.customField.listGroups({ limit: 20 });
+// One page — for UI tables or manual pagination (page is 1-based)
+const page = await client.customField.listGroups({ page: 2, limit: 20 });
 
 // All groups as a single array — convenient for small accounts
 const all = await client.customField.listAllGroups();
@@ -26,7 +26,7 @@ for await (const page of client.customField.iterateGroupsPages({ limit: 20 })) {
 }
 ```
 
-`listGroups()` fetches exactly one page. The iterators auto-paginate until all groups have been yielded.
+`listGroups()` fetches exactly one page. The iterators auto-paginate until all groups have been yielded; pass `page` to start from a later page.
 
 ## Fetching a single group
 
