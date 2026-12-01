@@ -1,3 +1,15 @@
+## 0.4.0-beta.20 (2026-12-01)
+
+### 🩹 Fixes
+
+- **client:** make customField group iteration terminate without relying on page support ([23e48076](https://github.com/rule/sdk/commit/23e48076))
+- **client:** paginate customField.iterateGroupsPages instead of refetching page 1 ([b9e5227c](https://github.com/rule/sdk/commit/b9e5227c))
+
+### ❤️ Thank You
+
+- Claude Opus 5.5
+- Oleksandr Ryzhyk
+
 ## 0.4.0-beta.19 (2026-11-30)
 
 ### 🩹 Fixes
