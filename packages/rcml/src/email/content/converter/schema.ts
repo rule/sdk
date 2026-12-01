@@ -4,7 +4,8 @@ import { Schema } from 'prosemirror-model'
  * ProseMirror schema that exactly matches the Milkdown editor's RFM preset.
  *
  * Type names follow the editor's kebab-case convention (`bullet-list`, `list-item`,
- * `hardbreak`, etc.) as documented in `ai-context/SCHEMA.md`.
+ * `hardbreak`, etc.) as documented in the RCML content reference
+ * (`packages/rcml/docs/email/content/` — one page per node and mark).
  *
  * Mark attribute names use hyphenated CSS property names (`font-weight`, `no-tracked`)
  * to match the strings emitted by `doc.toJSON()` in the editor.

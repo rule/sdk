@@ -14,6 +14,7 @@ on:
       - '*.md'
       - 'CHANGELOG.md'
       - '.claude/**'
+      - 'ai-context/**'
       - 'LICENSE'
       - '.gitignore'
   pull_request:
@@ -22,6 +23,7 @@ on:
       - '*.md'
       - 'CHANGELOG.md'
       - '.claude/**'
+      - 'ai-context/**'
       - 'LICENSE'
       - '.gitignore'
 
