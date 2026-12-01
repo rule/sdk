@@ -48,6 +48,7 @@
         "!{projectRoot}/src/packages/**",
         "{projectRoot}/.vitepress/config.mts",
         "{projectRoot}/.vitepress/sidebar.ts",
+        "{projectRoot}/scripts/docs-packages.ts",
         "{workspaceRoot}/packages/client/src/**/*.ts",
         "!{workspaceRoot}/packages/client/src/**/*.test.ts",
         "!{workspaceRoot}/packages/client/src/**/*.spec.ts",
