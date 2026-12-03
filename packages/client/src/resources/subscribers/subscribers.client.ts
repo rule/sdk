@@ -1926,7 +1926,10 @@ function mapBulkCreateSubscribersToWire(
   payload: BulkCreateSubscribersPayload,
 ): BulkCreateSubscribersBody {
   return {
-    subscribers: payload.subscribers.map(mapBulkCreateEntryToWire),
+    // The API has no batch-level `language`; apply it per entry instead.
+    subscribers: payload.subscribers.map((entry) =>
+      mapBulkCreateEntryToWire(entry, payload.language),
+    ),
     ...(payload.tags !== undefined ? { tags: payload.tags } : {}),
     ...(payload.updateOnDuplicate !== undefined
       ? { update_on_duplicate: payload.updateOnDuplicate }
@@ -1935,7 +1938,6 @@ function mapBulkCreateSubscribersToWire(
     ...(payload.syncSubscribers !== undefined
       ? { sync_subscribers: payload.syncSubscribers }
       : {}),
-    ...(payload.language !== undefined ? { language: payload.language } : {}),
     ...(payload.requireOptIn !== undefined ? { require_opt_in: payload.requireOptIn } : {}),
   };
 }
@@ -1943,14 +1945,17 @@ function mapBulkCreateSubscribersToWire(
 /** @internal */
 function mapBulkCreateEntryToWire(
   entry: BulkCreateSubscriberEntry,
+  defaultLanguage: string | undefined,
 ): BulkCreateSubscriberEntryBody {
+  const language = entry.language ?? defaultLanguage;
+
   return {
     ...(entry.email !== undefined ? { email: entry.email } : {}),
     ...(entry.phoneNumber !== undefined ? { phone_number: entry.phoneNumber } : {}),
     ...(entry.customIdentifier !== undefined
       ? { custom_identifier: entry.customIdentifier }
       : {}),
-    ...(entry.language !== undefined ? { language: entry.language } : {}),
+    ...(language !== undefined ? { language } : {}),
     ...(entry.fields !== undefined && entry.fields.length > 0
       ? {
           fields: entry.fields.map((f) => ({

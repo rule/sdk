@@ -131,7 +131,8 @@ validation — see [Custom Field Schema](./custom-fields-schema).
 ## Per-subscriber language
 
 Top-level `language` sets the default for the batch. An entry can override
-it with its own `language`:
+it with its own `language`. Entries with neither get the account's default
+language:
 
 ```typescript
 await client.subscribers.bulkCreateSubscribers({

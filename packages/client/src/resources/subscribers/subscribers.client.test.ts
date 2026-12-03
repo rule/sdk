@@ -633,6 +633,39 @@ describe('SubscribersClient', () => {
       ]);
     });
 
+    it('applies batch-level language to entries without their own, never sending it at batch level', async () => {
+      fetchMock.mockResolvedValueOnce(createMockResponse({}));
+      const client = createClient(fetchMock);
+
+      await client.bulkCreateSubscribers({
+        language: 'en',
+        subscribers: [{ email: 'a@example.com' }, { email: 'b@example.com', language: 'sv' }],
+        tags: ['imported'],
+      });
+
+      const body = JSON.parse((fetchMock.mock.calls[0]![1] as RequestInit).body as string);
+
+      expect(body.subscribers).toEqual([
+        { email: 'a@example.com', language: 'en' },
+        { email: 'b@example.com', language: 'sv' },
+      ]);
+      expect(body).not.toHaveProperty('language');
+    });
+
+    it('omits language on entries when neither entry nor batch sets it', async () => {
+      fetchMock.mockResolvedValueOnce(createMockResponse({}));
+      const client = createClient(fetchMock);
+
+      await client.bulkCreateSubscribers({
+        subscribers: [{ email: 'a@example.com' }],
+        tags: ['imported'],
+      });
+
+      const body = JSON.parse((fetchMock.mock.calls[0]![1] as RequestInit).body as string);
+
+      expect(body.subscribers).toEqual([{ email: 'a@example.com' }]);
+    });
+
     it('emits per-entry fields as { key, value, type } arrays and omits type when undefined', async () => {
       fetchMock.mockResolvedValueOnce(createMockResponse({}));
       const client = createClient(fetchMock);

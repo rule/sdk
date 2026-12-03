@@ -214,7 +214,9 @@ export interface BulkCreateSubscriberEntry {
   /**
    * Per-subscriber language override. ISO 639-1 (e.g. `'en'`, `'sv'`).
    * Falls back to the batch-level `language` on
-   * {@link BulkCreateSubscribersPayload} when omitted.
+   * {@link BulkCreateSubscribersPayload} when omitted. If neither is set,
+   * or the code is not a known language, the account's default language
+   * is used.
    */
   language?: string;
   /** Custom-field values for this subscriber. */
@@ -268,7 +270,12 @@ export interface BulkCreateSubscribersPayload {
    * than 20 subscribers.
    */
   syncSubscribers?: boolean;
-  /** Default language applied to subscribers that omit `language`. */
+  /**
+   * Default language for entries that omit their own `language`.
+   *
+   * The API has no batch-level language, so the SDK copies this value onto
+   * each such entry before sending the request.
+   */
   language?: string;
   /**
    * If `true`, run the opt-in flow rather than creating subscribers
@@ -560,7 +567,6 @@ export interface BulkCreateSubscribersBody {
   update_on_duplicate?: boolean;
   automation?: false | 'reset' | 'force';
   sync_subscribers?: boolean;
-  language?: string;
   require_opt_in?: boolean;
 }
 
