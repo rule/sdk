@@ -6,9 +6,11 @@ loading subscribers from another system, importing a CSV, or otherwise
 adding many addresses at once. For one-off creates, use the single
 [`create()`](./managing-subscribers#creating-a-subscriber) method instead.
 
-The response is only an acknowledgement. It does not return the created
-subscribers, and it does not report how many were created, updated or
-skipped.
+Rule.io processes every batch **asynchronously**. Once the request passes
+validation, Rule.io queues the batch and responds right away, before any
+subscriber is created. The response is only an acknowledgement. It doesn't
+return the created subscribers or report how many were created, updated
+or skipped. There is no completion callback for this endpoint.
 
 ## Quick start
 
@@ -211,7 +213,10 @@ is checked on its own, and an entry is skipped without an error when it:
 
 The call still resolves with `success: true`. To confirm which entries
 landed, look the subscribers up afterwards — see
-[Managing Subscribers](./managing-subscribers).
+[Managing Subscribers](./managing-subscribers). Because the batch is
+processed in the background, a lookup made right after the call may not
+find subscribers yet that will appear shortly. Allow for a short delay,
+or retry, before treating an entry as skipped.
 
 ## Limits
 
@@ -227,4 +232,4 @@ landed, look the subscribers up afterwards — see
 - Single-subscriber writes: [Managing Subscribers](./managing-subscribers)
 - One-shot upsert with field/tag side effects: [Syncing Subscribers](./syncing-subscribers)
 - Tag management: [Tags](./tags)
-- Receiving completion callbacks for async work: [Asynchronous Operations](./async-operations)
+- Other background operations, with completion callbacks: [Asynchronous Operations](./async-operations)

@@ -123,9 +123,12 @@ export class SubscribersClient extends BaseResource {
    * Create up to 1000 subscribers in a single request.
    *
    * Wraps Rule.io's v2 `POST /subscribers` "create multiple" endpoint.
-   * The response is only an acknowledgement: it does not return the
-   * created subscribers or any counts. Use {@link create} for
-   * single-subscriber creation against the v3 endpoint.
+   * Rule.io processes every batch asynchronously: once the request passes
+   * validation, the batch is queued and the call resolves before any
+   * subscriber is created. The response is only an acknowledgement, with
+   * no created subscribers or counts, and there is no completion callback.
+   * Use {@link create} for single-subscriber creation against the v3
+   * endpoint.
    *
    * Top-level fields apply to every subscriber in the batch:
    * - `tags` is applied to every subscriber and must contain at least one
@@ -140,9 +143,10 @@ export class SubscribersClient extends BaseResource {
    * identifiers enabled), optional `language`, and an array of
    * `{ key, value, type }` custom-field values.
    *
-   * Entries are checked one at a time. An entry that fails validation or
-   * duplicates an existing subscriber (without `updateOnDuplicate`) is
-   * skipped, and the call still resolves with `success: true`.
+   * Entries are checked one at a time during background processing. An
+   * entry that fails validation or duplicates an existing subscriber
+   * (without `updateOnDuplicate`) is skipped, and the call still resolves
+   * with `success: true`.
    *
    * @throws {RuleClientError} if `tags` is missing or empty. The request
    *   is not sent.

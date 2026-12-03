@@ -288,8 +288,9 @@ export interface BulkCreateSubscribersPayload {
 /**
  * Return value of `SubscribersClient.bulkCreateSubscribers`.
  *
- * The v2 endpoint returns only an acknowledgement. It does not report
- * which subscribers were created, updated or skipped, nor how many.
+ * The v2 endpoint queues the batch and returns only an acknowledgement,
+ * before any subscriber is created. It does not report which subscribers
+ * were created, updated or skipped, nor how many.
  */
 export interface BulkCreateSubscribersResult {
   success: true;
