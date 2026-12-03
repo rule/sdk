@@ -246,11 +246,12 @@ export interface BulkCreateSubscribersPayload {
    * names may be mixed. Tags consisting only of digits are interpreted as
    * IDs.
    *
-   * The API requires at least one tag: omitting `tags` or passing an empty
-   * array is rejected with 400. A numeric ID that does not exist is
-   * rejected with 404.
+   * At least one tag is required — the API rejects a request without
+   * tags. The SDK throws `RuleClientError` for an empty array before
+   * sending the request. A numeric ID that does not exist is rejected by
+   * the API with 404.
    */
-  tags?: (string | number)[];
+  tags: (string | number)[];
   /**
    * If `true`, existing subscribers (matched by email or phone) are
    * updated. If `false` (the default), entries matching an existing
@@ -563,7 +564,7 @@ export interface BulkCreateSubscriberEntryBody {
 /** @internal */
 export interface BulkCreateSubscribersBody {
   subscribers: BulkCreateSubscriberEntryBody[];
-  tags?: (string | number)[];
+  tags: (string | number)[];
   update_on_duplicate?: boolean;
   automation?: false | 'reset' | 'force';
   sync_subscribers?: boolean;

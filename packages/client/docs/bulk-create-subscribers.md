@@ -24,8 +24,8 @@ const result = await client.subscribers.bulkCreateSubscribers({
 console.log(result.success); // true
 ```
 
-`tags` is required — the API rejects a request without at least one tag
-(see [Tagging the whole batch](#tagging-the-whole-batch)). Each entry needs
+`tags` is required and must contain at least one tag (see
+[Tagging the whole batch](#tagging-the-whole-batch)). Each entry needs
 at minimum `email` or `phoneNumber`. Both may be supplied
 on the same entry — Rule.io matches against either when
 `updateOnDuplicate` is set. On accounts with custom identifiers enabled,
@@ -38,7 +38,9 @@ each entry needs a `customIdentifier` instead — see
 ## Tagging the whole batch
 
 The `tags` field applies to every subscriber in the batch and must contain
-at least one tag. Numeric IDs and string names may be mixed:
+at least one tag — the API rejects a request without tags, so the SDK
+throws `RuleClientError` for an empty array before sending anything.
+Numeric IDs and string names may be mixed:
 
 ```typescript
 await client.subscribers.bulkCreateSubscribers({
@@ -193,10 +195,11 @@ Only these request-level problems produce an error:
 
 | Status | Meaning |
 |--------|---------|
-| `400 Bad Request` | `tags` is missing or empty, more than 1000 subscribers were submitted, or more than 100 were submitted with `syncSubscribers: true`. |
+| `400 Bad Request` | More than 1000 subscribers were submitted, or more than 100 with `syncSubscribers: true`. |
 | `404 Not Found` | A numeric tag ID in `tags` does not exist. |
 
-Errors throw `RuleApiError`. See [Error Handling](./error-handling) for
+Errors throw `RuleApiError`. An empty `tags` array is caught by the SDK
+before the request is sent and throws `RuleClientError` instead. See [Error Handling](./error-handling) for
 the full pattern.
 
 Problems with individual entries do **not** produce an error. Each entry

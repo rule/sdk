@@ -602,6 +602,7 @@ describe('SubscribersClient', () => {
           { phoneNumber: '+46700000001' },
           { phoneNumber: '+46700000002' },
         ],
+        tags: ['imported'],
       });
 
       const body = JSON.parse((fetchMock.mock.calls[0]![1] as RequestInit).body as string);
@@ -622,6 +623,7 @@ describe('SubscribersClient', () => {
           { customIdentifier: 'ext-2', email: 'b@example.com' },
           { email: 'c@example.com' },
         ],
+        tags: ['imported'],
       });
 
       const body = JSON.parse((fetchMock.mock.calls[0]![1] as RequestInit).body as string);
@@ -681,6 +683,7 @@ describe('SubscribersClient', () => {
             ],
           },
         ],
+        tags: ['imported'],
       });
 
       const body = JSON.parse((fetchMock.mock.calls[0]![1] as RequestInit).body as string);
@@ -710,12 +713,34 @@ describe('SubscribersClient', () => {
 
       await client.bulkCreateSubscribers({
         subscribers: [{ email: 'a@example.com' }],
+        tags: ['imported'],
       });
 
       const body = JSON.parse((fetchMock.mock.calls[0]![1] as RequestInit).body as string);
 
-      expect(body).toEqual({ subscribers: [{ email: 'a@example.com' }] });
-      expect(Object.keys(body)).toEqual(['subscribers']);
+      expect(body).toEqual({ subscribers: [{ email: 'a@example.com' }], tags: ['imported'] });
+      expect(Object.keys(body)).toEqual(['subscribers', 'tags']);
+    });
+
+    it('throws RuleClientError without calling the API when tags is empty', async () => {
+      const client = createClient(fetchMock);
+
+      await expect(
+        client.bulkCreateSubscribers({ subscribers: [{ email: 'a@example.com' }], tags: [] })
+      ).rejects.toThrow(RuleClientError);
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('throws RuleClientError without calling the API when tags is missing (untyped callers)', async () => {
+      const client = createClient(fetchMock);
+      const payload = { subscribers: [{ email: 'a@example.com' }] } as unknown as Parameters<
+        typeof client.bulkCreateSubscribers
+      >[0];
+
+      await expect(client.bulkCreateSubscribers(payload)).rejects.toThrow(
+        'tags must contain at least one tag'
+      );
+      expect(fetchMock).not.toHaveBeenCalled();
     });
   });
 

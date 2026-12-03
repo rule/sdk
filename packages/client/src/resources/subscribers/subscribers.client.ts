@@ -144,10 +144,12 @@ export class SubscribersClient extends BaseResource {
    * duplicates an existing subscriber (without `updateOnDuplicate`) is
    * skipped, and the call still resolves with `success: true`.
    *
+   * @throws {RuleClientError} if `tags` is missing or empty. The request
+   *   is not sent.
    * @throws {RuleApiError} `400` when the request as a whole is invalid:
-   *   `tags` missing or empty, more than 1000 subscribers, or more than 100
-   *   with `syncSubscribers: true`. `404` when a numeric tag ID in `tags`
-   *   does not exist.
+   *   more than 1000 subscribers, or more than 100 with
+   *   `syncSubscribers: true`. `404` when a numeric tag ID in `tags` does
+   *   not exist.
    *
    * @example
    * ```typescript
@@ -165,6 +167,12 @@ export class SubscribersClient extends BaseResource {
   async bulkCreateSubscribers(
     payload: BulkCreateSubscribersPayload,
   ): Promise<BulkCreateSubscribersResult> {
+    // The API requires at least one tag. Checked at runtime too, for
+    // JavaScript callers and arrays that end up empty.
+    if (!Array.isArray(payload.tags) || payload.tags.length === 0) {
+      throw new RuleClientError('tags must contain at least one tag');
+    }
+
     const wireBody = mapBulkCreateSubscribersToWire(payload);
     const response = await this.transport.post<BulkCreateSubscribersResponse>(
       '/subscribers',
@@ -1930,7 +1938,7 @@ function mapBulkCreateSubscribersToWire(
     subscribers: payload.subscribers.map((entry) =>
       mapBulkCreateEntryToWire(entry, payload.language),
     ),
-    ...(payload.tags !== undefined ? { tags: payload.tags } : {}),
+    tags: payload.tags,
     ...(payload.updateOnDuplicate !== undefined
       ? { update_on_duplicate: payload.updateOnDuplicate }
       : {}),
