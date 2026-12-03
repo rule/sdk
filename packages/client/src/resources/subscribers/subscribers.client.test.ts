@@ -461,7 +461,18 @@ describe('SubscribersClient', () => {
       await expect(client.getByCustomIdentifier('bad')).rejects.toBeInstanceOf(RuleApiError);
     });
 
-    it('maps custom_identifier from the wire response', async () => {
+    it('fills customIdentifier from the lookup value (the real v2 response omits it)', async () => {
+      fetchMock.mockResolvedValueOnce(
+        createMockResponse({ subscriber: { id: 99, email: 'a@b.c', phone_number: null, language: 'en' } })
+      );
+      const client = createClient(fetchMock);
+
+      const result = await client.getByCustomIdentifier('ext-123');
+
+      expect(result).toMatchObject({ id: 99, email: 'a@b.c', customIdentifier: 'ext-123' });
+    });
+
+    it('prefers custom_identifier from the response if the API ever returns it', async () => {
       fetchMock.mockResolvedValueOnce(
         createMockResponse({ subscriber: { id: 99, email: 'a@b.c', custom_identifier: 'ext-123' } })
       );
@@ -470,6 +481,15 @@ describe('SubscribersClient', () => {
       const result = await client.getByCustomIdentifier('ext-123');
 
       expect(result?.customIdentifier).toBe('ext-123');
+    });
+
+    it('leaves customIdentifier null on other lookups, which cannot know it', async () => {
+      fetchMock.mockResolvedValueOnce(createMockResponse({ subscriber: { id: 99, email: 'a@b.c' } }));
+      const client = createClient(fetchMock);
+
+      const result = await client.getByEmail('a@b.c');
+
+      expect(result?.customIdentifier).toBeNull();
     });
   });
 
@@ -558,8 +578,6 @@ describe('SubscribersClient', () => {
       fetchMock.mockResolvedValueOnce(
         createMockResponse({
           message: 'Success',
-          subscribers_created: 1,
-          subscribers_updated: 1,
         })
       );
       const client = createClient(fetchMock);
@@ -576,8 +594,6 @@ describe('SubscribersClient', () => {
       expect(result).toEqual({
         success: true,
         message: 'Success',
-        subscribersCreated: 1,
-        subscribersUpdated: 1,
       });
 
       const [url, init] = fetchMock.mock.calls[0]!;
@@ -606,6 +622,7 @@ describe('SubscribersClient', () => {
           { phoneNumber: '+46700000001' },
           { phoneNumber: '+46700000002' },
         ],
+        tags: ['imported'],
       });
 
       const body = JSON.parse((fetchMock.mock.calls[0]![1] as RequestInit).body as string);
@@ -614,6 +631,61 @@ describe('SubscribersClient', () => {
         { phone_number: '+46700000001' },
         { phone_number: '+46700000002' },
       ]);
+    });
+
+    it('maps customIdentifier to custom_identifier on every entry', async () => {
+      fetchMock.mockResolvedValueOnce(createMockResponse({}));
+      const client = createClient(fetchMock);
+
+      await client.bulkCreateSubscribers({
+        subscribers: [
+          { customIdentifier: 'ext-1' },
+          { customIdentifier: 'ext-2', email: 'b@example.com' },
+          { email: 'c@example.com' },
+        ],
+        tags: ['imported'],
+      });
+
+      const body = JSON.parse((fetchMock.mock.calls[0]![1] as RequestInit).body as string);
+
+      expect(body.subscribers).toEqual([
+        { custom_identifier: 'ext-1' },
+        { email: 'b@example.com', custom_identifier: 'ext-2' },
+        { email: 'c@example.com' },
+      ]);
+    });
+
+    it('applies batch-level language to entries without their own, never sending it at batch level', async () => {
+      fetchMock.mockResolvedValueOnce(createMockResponse({}));
+      const client = createClient(fetchMock);
+
+      await client.bulkCreateSubscribers({
+        language: 'en',
+        subscribers: [{ email: 'a@example.com' }, { email: 'b@example.com', language: 'sv' }],
+        tags: ['imported'],
+      });
+
+      const body = JSON.parse((fetchMock.mock.calls[0]![1] as RequestInit).body as string);
+
+      expect(body.subscribers).toEqual([
+        { email: 'a@example.com', language: 'en' },
+        { email: 'b@example.com', language: 'sv' },
+      ]);
+      expect(body).not.toHaveProperty('language');
+    });
+
+    it('omits language on entries when neither entry nor batch sets it', async () => {
+      fetchMock.mockResolvedValueOnce(createMockResponse({}));
+      const client = createClient(fetchMock);
+
+      await client.bulkCreateSubscribers({
+        subscribers: [{ email: 'a@example.com' }],
+        tags: ['imported'],
+      });
+
+      const body = JSON.parse((fetchMock.mock.calls[0]![1] as RequestInit).body as string);
+
+      expect(body.subscribers).toEqual([{ email: 'a@example.com' }]);
     });
 
     it('emits per-entry fields as { key, value, type } arrays and omits type when undefined', async () => {
@@ -631,6 +703,7 @@ describe('SubscribersClient', () => {
             ],
           },
         ],
+        tags: ['imported'],
       });
 
       const body = JSON.parse((fetchMock.mock.calls[0]![1] as RequestInit).body as string);
@@ -642,26 +715,16 @@ describe('SubscribersClient', () => {
       ]);
     });
 
-    it('surfaces every counter the API includes in the response', async () => {
-      fetchMock.mockResolvedValueOnce(
-        createMockResponse({
-          subscribers_created: 5,
-          subscribers_updated: 2,
-          subscribers_suppressed: 1,
-        })
-      );
+    it('returns a bare acknowledgement for the real { success: true } response', async () => {
+      fetchMock.mockResolvedValueOnce(createMockResponse({ success: true }));
       const client = createClient(fetchMock);
 
       const result = await client.bulkCreateSubscribers({
         subscribers: [{ email: 'a@example.com' }],
+        tags: ['newsletter'],
       });
 
-      expect(result).toEqual({
-        success: true,
-        subscribersCreated: 5,
-        subscribersUpdated: 2,
-        subscribersSuppressed: 1,
-      });
+      expect(result).toEqual({ success: true });
     });
 
     it('omits undefined batch-level fields from the wire body', async () => {
@@ -670,12 +733,82 @@ describe('SubscribersClient', () => {
 
       await client.bulkCreateSubscribers({
         subscribers: [{ email: 'a@example.com' }],
+        tags: ['imported'],
       });
 
       const body = JSON.parse((fetchMock.mock.calls[0]![1] as RequestInit).body as string);
 
-      expect(body).toEqual({ subscribers: [{ email: 'a@example.com' }] });
-      expect(Object.keys(body)).toEqual(['subscribers']);
+      expect(body).toEqual({ subscribers: [{ email: 'a@example.com' }], tags: ['imported'] });
+      expect(Object.keys(body)).toEqual(['subscribers', 'tags']);
+    });
+
+    it('throws RuleClientError without calling the API when tags is empty', async () => {
+      const client = createClient(fetchMock);
+
+      await expect(
+        client.bulkCreateSubscribers({ subscribers: [{ email: 'a@example.com' }], tags: [] })
+      ).rejects.toThrow(RuleClientError);
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['an empty string', ['']],
+      ['a whitespace-only string', ['newsletter', '   ']],
+    ])('throws RuleClientError without calling the API when tags contains %s', async (_, tags) => {
+      const client = createClient(fetchMock);
+
+      await expect(
+        client.bulkCreateSubscribers({ subscribers: [{ email: 'a@example.com' }], tags })
+      ).rejects.toThrow('tags must not contain empty or whitespace-only names');
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['empty', 0, undefined, 'subscribers array must not be empty'],
+      ['over 1000 entries', 1001, undefined, 'subscribers array must not exceed 1000 items'],
+      [
+        'over 100 entries with syncSubscribers: true',
+        101,
+        true,
+        'subscribers array must not exceed 100 items when syncSubscribers is true',
+      ],
+    ])(
+      'throws RuleClientError without calling the API when subscribers is %s',
+      async (_, count, syncSubscribers, message) => {
+        const client = createClient(fetchMock);
+        const subscribers = Array.from({ length: count }, (__, i) => ({ email: `s${i}@example.com` }));
+
+        await expect(
+          client.bulkCreateSubscribers({ subscribers, tags: ['imported'], syncSubscribers })
+        ).rejects.toThrow(message);
+        expect(fetchMock).not.toHaveBeenCalled();
+      }
+    );
+
+    it.each([
+      ['1000 entries', 1000, undefined],
+      ['101 entries with syncSubscribers: false', 101, false],
+      ['100 entries with syncSubscribers: true', 100, true],
+    ])('sends a batch at the limit: %s', async (_, count, syncSubscribers) => {
+      fetchMock.mockResolvedValueOnce(createMockResponse({ success: true }));
+      const client = createClient(fetchMock);
+      const subscribers = Array.from({ length: count }, (__, i) => ({ email: `s${i}@example.com` }));
+
+      await client.bulkCreateSubscribers({ subscribers, tags: ['imported'], syncSubscribers });
+
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('throws RuleClientError without calling the API when tags is missing (untyped callers)', async () => {
+      const client = createClient(fetchMock);
+      const payload = { subscribers: [{ email: 'a@example.com' }] } as unknown as Parameters<
+        typeof client.bulkCreateSubscribers
+      >[0];
+
+      await expect(client.bulkCreateSubscribers(payload)).rejects.toThrow(
+        'tags must contain at least one tag'
+      );
+      expect(fetchMock).not.toHaveBeenCalled();
     });
   });
 

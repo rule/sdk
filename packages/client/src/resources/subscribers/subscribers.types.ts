@@ -29,6 +29,14 @@ export interface Subscriber {
   email: string | null;
   /** Canonical phone field — normalised from `phone` (v3) or `phone_number` (v2). */
   phone: string | null;
+  /**
+   * The subscriber's custom identifier, on accounts with custom identifiers
+   * enabled.
+   *
+   * The v2 lookup endpoint doesn't return it. `getByCustomIdentifier` fills
+   * it in from the identifier you looked up; `getById`, `getByEmail` and
+   * `getByPhone` return `null` here even when the subscriber has one.
+   */
   customIdentifier: string | null;
   status?: string;
   language?: string;
@@ -191,18 +199,33 @@ export interface BulkCreateSubscriberField {
 /**
  * One element of {@link BulkCreateSubscribersPayload.subscribers}.
  *
- * Provide at minimum an `email` or `phoneNumber`. Both may be supplied —
- * Rule.io matches on either when `updateOnDuplicate` is set. Per-subscriber
- * custom field values go on `fields` as an array of
+ * Which identifier is required depends on the account:
+ * - **Accounts with custom identifiers enabled:** `customIdentifier` is
+ *   required on every entry; `email` and `phoneNumber` are optional.
+ * - **Other accounts:** provide at least one of `email` or `phoneNumber`.
+ *
+ * An entry without the required identifier is skipped without an error.
+ * Per-subscriber custom field values go on `fields` as an array of
  * {@link BulkCreateSubscriberField} entries.
  */
 export interface BulkCreateSubscriberEntry {
   email?: string | null;
   phoneNumber?: string | null;
   /**
+   * The subscriber's custom identifier. Required on accounts with custom
+   * identifiers enabled; ignored on other accounts.
+   *
+   * Entries that fail validation — including a missing `customIdentifier`
+   * on a custom-identifier account — are skipped server-side without an
+   * error, and the call still resolves successfully.
+   */
+  customIdentifier?: string;
+  /**
    * Per-subscriber language override. ISO 639-1 (e.g. `'en'`, `'sv'`).
    * Falls back to the batch-level `language` on
-   * {@link BulkCreateSubscribersPayload} when omitted.
+   * {@link BulkCreateSubscribersPayload} when omitted. If neither is set,
+   * or the code is not a known language, the account's default language
+   * is used.
    */
   language?: string;
   /** Custom-field values for this subscriber. */
@@ -225,17 +248,33 @@ export type BulkCreateAutomationMode = false | 'reset' | 'force';
  * on each {@link BulkCreateSubscriberEntry}.
  */
 export interface BulkCreateSubscribersPayload {
-  /** Up to 1000 entries per call. The API rejects larger batches with 413. */
+  /**
+   * 1 to 1000 entries per call, or at most 100 with `syncSubscribers: true`.
+   * The SDK throws `RuleClientError` for batches outside these limits.
+   */
   subscribers: BulkCreateSubscriberEntry[];
   /**
    * Tags applied to every subscriber in the batch. Numeric IDs and string
-   * names may be mixed. Tags consisting only of digits are interpreted as
-   * IDs.
+   * names may be mixed. Strings made only of digits (e.g. `'2024'`) are
+   * read as IDs, not names.
+   *
+   * At least one tag is required. The SDK throws `RuleClientError` before
+   * sending the request when `tags` is missing or empty, or contains an
+   * empty or whitespace-only string. The API rejects a tag ID that does
+   * not exist — including a digits-only string — with 404.
    */
-  tags?: (string | number)[];
+  tags: (string | number)[];
   /**
-   * If `true`, existing subscribers (matched by email or phone) are
-   * updated rather than rejected with 409. Defaults to `false`.
+   * If `true`, existing subscribers are updated. If `false` (the
+   * default), entries matching an existing subscriber are skipped without
+   * an error.
+   *
+   * How entries are matched depends on the account:
+   * - **Accounts with custom identifiers enabled:** by `customIdentifier`
+   *   only. An entry with a new `customIdentifier` creates a new
+   *   subscriber even if its email or phone already belongs to another
+   *   subscriber.
+   * - **Other accounts:** by `email`, then by `phoneNumber`.
    */
   updateOnDuplicate?: boolean;
   /**
@@ -245,12 +284,18 @@ export interface BulkCreateSubscribersPayload {
   automation?: BulkCreateAutomationMode;
   /**
    * Controls automation firing for the whole batch. `true` fires
-   * automations for every subscriber (capped server-side at 100). `false`
-   * disables automations for the batch. If omitted, automations fire only
-   * when the batch has fewer than 20 subscribers.
+   * automations for every subscriber; batches of more than 100 entries
+   * are not allowed when this is set (the SDK throws `RuleClientError`). `false` disables automations for
+   * the batch. If omitted, automations fire only when the batch has fewer
+   * than 20 subscribers.
    */
   syncSubscribers?: boolean;
-  /** Default language applied to subscribers that omit `language`. */
+  /**
+   * Default language for entries that omit their own `language`.
+   *
+   * The API has no batch-level language, so the SDK copies this value onto
+   * each such entry before sending the request.
+   */
   language?: string;
   /**
    * If `true`, run the opt-in flow rather than creating subscribers
@@ -262,21 +307,14 @@ export interface BulkCreateSubscribersPayload {
 /**
  * Return value of `SubscribersClient.bulkCreateSubscribers`.
  *
- * The v2 endpoint processes large batches asynchronously, so the
- * synchronous response is an acknowledgement rather than the list of
- * created subscribers. Numeric counters are populated when the API
- * includes them in the response.
+ * The v2 endpoint queues the batch and returns only an acknowledgement,
+ * before any subscriber is created. It does not report which subscribers
+ * were created, updated or skipped, nor how many.
  */
 export interface BulkCreateSubscribersResult {
   success: true;
   /** Optional success message echoed by the API. */
   message?: string;
-  /** Number of subscribers created when reported by the API. */
-  subscribersCreated?: number;
-  /** Number of subscribers updated when reported by the API. */
-  subscribersUpdated?: number;
-  /** Number of suppressed addresses skipped, when reported. */
-  subscribersSuppressed?: number;
 }
 
 /**
@@ -538,6 +576,7 @@ export interface BulkCreateSubscriberFieldBody {
 export interface BulkCreateSubscriberEntryBody {
   email?: string | null;
   phone_number?: string | null;
+  custom_identifier?: string;
   language?: string;
   fields?: BulkCreateSubscriberFieldBody[];
 }
@@ -545,20 +584,16 @@ export interface BulkCreateSubscriberEntryBody {
 /** @internal */
 export interface BulkCreateSubscribersBody {
   subscribers: BulkCreateSubscriberEntryBody[];
-  tags?: (string | number)[];
+  tags: (string | number)[];
   update_on_duplicate?: boolean;
   automation?: false | 'reset' | 'force';
   sync_subscribers?: boolean;
-  language?: string;
   require_opt_in?: boolean;
 }
 
 /** @internal */
 export interface BulkCreateSubscribersResponse extends RuleApiResponse {
   message?: string;
-  subscribers_created?: number;
-  subscribers_updated?: number;
-  subscribers_suppressed?: number;
 }
 
 /**
