@@ -6,9 +6,11 @@ loading subscribers from another system, importing a CSV, or otherwise
 adding many addresses at once. For one-off creates, use the single
 [`create()`](./managing-subscribers#creating-a-subscriber) method instead.
 
-The endpoint processes large batches **asynchronously** server-side. The
-synchronous response is an acknowledgement plus optional counters; it does
-not return the created subscriber entities.
+Rule.io processes every batch **asynchronously**. Once the request passes
+validation, Rule.io queues the batch and responds right away, before any
+subscriber is created. The response is only an acknowledgement. It doesn't
+return the created subscribers or report how many were created, updated
+or skipped. There is no completion callback for this endpoint.
 
 ## Quick start
 
@@ -18,23 +20,28 @@ const result = await client.subscribers.bulkCreateSubscribers({
     { email: 'jane@example.com' },
     { email: 'john@example.com', phoneNumber: '+46701234567' },
   ],
+  tags: ['newsletter'],
 });
 
-console.log(result.success);             // true
-console.log(result.subscribersCreated);  // when reported by the API
+console.log(result.success); // true
 ```
 
-Each entry needs at minimum `email` or `phoneNumber`. Both may be supplied
-on the same entry — Rule.io matches against either when
-`updateOnDuplicate` is set.
+`tags` is required and must contain at least one tag (see
+[Tagging the whole batch](#tagging-the-whole-batch)). Which identifier
+each entry needs depends on the account:
+
+- **Accounts with custom identifiers enabled:** `customIdentifier` is
+  required on every entry — see [Custom identifiers](#custom-identifiers).
+- **Other accounts:** at least one of `email` or `phoneNumber`. Both may be
+  supplied on the same entry.
 
 *→ [`BulkCreateSubscribersPayload`](/api/client/src/interfaces/BulkCreateSubscribersPayload) ·
 [`BulkCreateSubscribersResult`](/api/client/src/interfaces/BulkCreateSubscribersResult)*
 
 ## Tagging the whole batch
 
-The `tags` field applies to every subscriber in the batch. Numeric IDs and
-string names may be mixed:
+The `tags` field applies to every subscriber in the batch and must contain
+at least one tag. Numeric IDs and string names may be mixed:
 
 ```typescript
 await client.subscribers.bulkCreateSubscribers({
@@ -46,24 +53,56 @@ await client.subscribers.bulkCreateSubscribers({
 });
 ```
 
-Tags consisting only of digits are interpreted as IDs. Use string names
+Strings made only of digits, such as `'2024'`, are read as IDs, not
+names, so a tag named `'2024'` can't be created this way. Use string names
 for new tags you want auto-created. To find existing tag IDs, see
 [Tags](./tags).
 
 ## Updating existing subscribers
 
-By default the endpoint returns `409 Conflict` if any entry already
-exists. Set `updateOnDuplicate: true` to upsert instead — existing
-subscribers are matched by email or phone and their fields are updated:
+By default, entries that match an existing subscriber are skipped — no
+error is returned. Set `updateOnDuplicate: true` to upsert instead. How
+entries are matched depends on the account:
+
+- **Accounts with custom identifiers enabled:** by `customIdentifier` only.
+- **Other accounts:** by email, then by phone number.
 
 ```typescript
 await client.subscribers.bulkCreateSubscribers({
   subscribers: [
     { email: 'jane@example.com', fields: [{ key: 'Profile.Status', value: 'returning' }] },
   ],
+  tags: ['returning'],
   updateOnDuplicate: true,
 });
 ```
+
+## Custom identifiers
+
+If your account has custom identifiers enabled, every entry must carry a
+`customIdentifier`. On these accounts `email` and `phoneNumber` become
+optional:
+
+```typescript
+await client.subscribers.bulkCreateSubscribers({
+  subscribers: [
+    { customIdentifier: 'ext-user-1', email: 'jane@example.com' },
+    { customIdentifier: 'ext-user-2' },
+  ],
+  tags: ['imported'],
+});
+```
+
+Rule.io checks each entry on its own. An entry that fails validation, for
+example one without `customIdentifier` on a custom-identifier account, is
+skipped without an error, and the call still returns `success: true`. On
+accounts without custom identifiers, `customIdentifier` is ignored.
+
+With `updateOnDuplicate: true`, these accounts match existing subscribers
+by `customIdentifier` only. An entry with a new `customIdentifier` creates
+a new subscriber even when its email or phone number already belongs to
+another subscriber, so the account can end up with two subscribers that
+share an email.
 
 ## Per-subscriber custom fields
 
@@ -93,6 +132,7 @@ await client.subscribers.bulkCreateSubscribers({
       ],
     },
   ],
+  tags: ['imported'],
 });
 ```
 
@@ -103,7 +143,8 @@ validation — see [Custom Field Schema](./custom-fields-schema).
 ## Per-subscriber language
 
 Top-level `language` sets the default for the batch. An entry can override
-it with its own `language`:
+it with its own `language`. Entries with neither get the account's default
+language:
 
 ```typescript
 await client.subscribers.bulkCreateSubscribers({
@@ -112,6 +153,7 @@ await client.subscribers.bulkCreateSubscribers({
     { email: 'a@example.com' },              // language: 'en'
     { email: 'b@example.com', language: 'sv' }, // overrides to 'sv'
   ],
+  tags: ['imported'],
 });
 ```
 
@@ -122,11 +164,13 @@ Rule.io applies two safeguards to large batches:
 - If the batch has **fewer than 20 entries**, automations attached to the
   applied tags fire normally.
 - If the batch has 20 or more entries, automations are skipped by default.
-  Pass `syncSubscribers: true` to force them (capped at 100 entries
-  server-side); pass `false` to disable them entirely.
+  Pass `syncSubscribers: true` to force them; pass `false` to disable
+  them entirely.
+- With `syncSubscribers: true`, a batch can hold at most **100 entries**.
+  The SDK rejects larger batches.
 
 ```typescript
-// Force automations for every entry — capped at 100 by the API
+// Force automations for every entry — at most 100 entries per call
 await client.subscribers.bulkCreateSubscribers({
   subscribers: largeList,
   tags: ['welcome'],
@@ -148,6 +192,7 @@ exact `'reset'` vs `'force'` semantics:
 ```typescript
 await client.subscribers.bulkCreateSubscribers({
   subscribers: returningList,
+  tags: ['returning'],
   updateOnDuplicate: true,
   automation: 'reset',
 });
@@ -155,21 +200,43 @@ await client.subscribers.bulkCreateSubscribers({
 
 ## Errors
 
+Only problems with the request as a whole produce an error. The SDK
+checks these before sending anything and throws `RuleClientError`:
+
+- `subscribers` is empty, has more than 1000 entries, or more than 100
+  with `syncSubscribers: true`;
+- `tags` is missing or empty, or contains an empty or whitespace-only
+  string.
+
+The API then validates the request before queueing it and throws
+`RuleApiError`:
+
 | Status | Meaning |
 |--------|---------|
-| `400 Bad Request` | A field has an invalid shape (reserved characters in `key`, mismatched `value`/`type`, etc.). The error envelope's `fields` map points at the offending entry. |
-| `409 Conflict` | An entry's email or phone matches an existing subscriber and `updateOnDuplicate` is not set. |
-| `404 Not Found` | A numeric tag ID in `tags` does not exist. |
-| `413 Payload Too Large` | More than 1000 subscribers were submitted. Split the batch and retry. |
+| `404 Not Found` | A tag ID in `tags` does not exist. This includes strings made only of digits, which are read as IDs. |
 
-Errors throw `RuleApiError`. See [Error Handling](./error-handling) for
-the full pattern.
+See [Error Handling](./error-handling) for the full pattern.
+
+Problems with individual entries do **not** produce an error. Each entry
+is checked on its own, and an entry is skipped without an error when it:
+
+- has an invalid shape (bad email or phone, reserved characters in a field
+  `key`, and so on), or is missing a required identifier;
+- matches an existing subscriber and `updateOnDuplicate` is not set.
+
+The call still resolves with `success: true`. To confirm which entries
+landed, look the subscribers up afterwards — see
+[Managing Subscribers](./managing-subscribers). Because the batch is
+processed in the background, a lookup made right after the call may not
+find subscribers yet that will appear shortly. Allow for a short delay,
+or retry, before treating an entry as skipped.
 
 ## Limits
 
-- **1000 subscribers per call.** Larger batches return 413.
+- **1000 subscribers per call.** The SDK rejects larger batches.
+- **100 subscribers per call** when `syncSubscribers: true`. The SDK
+  rejects larger batches.
 - **65 KiB per custom-field group** for combined field-value data.
-- **Automation cap of 100** when `syncSubscribers: true`.
 - **Phone numbers** should include country code (e.g. `+46…`). Numbers
   without a country code are parsed as Swedish.
 
@@ -178,4 +245,4 @@ the full pattern.
 - Single-subscriber writes: [Managing Subscribers](./managing-subscribers)
 - One-shot upsert with field/tag side effects: [Syncing Subscribers](./syncing-subscribers)
 - Tag management: [Tags](./tags)
-- Receiving completion callbacks for async work: [Asynchronous Operations](./async-operations)
+- Other background operations, with completion callbacks: [Asynchronous Operations](./async-operations)

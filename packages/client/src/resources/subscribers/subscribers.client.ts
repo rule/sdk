@@ -123,25 +123,38 @@ export class SubscribersClient extends BaseResource {
    * Create up to 1000 subscribers in a single request.
    *
    * Wraps Rule.io's v2 `POST /subscribers` "create multiple" endpoint.
-   * Large batches are processed asynchronously by the platform; the
-   * synchronous response is an acknowledgement, not the list of created
-   * subscribers. Use {@link create} for single-subscriber creation against
-   * the v3 endpoint.
+   * Rule.io processes every batch asynchronously: once the request passes
+   * validation, the batch is queued and the call resolves before any
+   * subscriber is created. The response is only an acknowledgement, with
+   * no created subscribers or counts, and there is no completion callback.
+   * Use {@link create} for single-subscriber creation against the v3
+   * endpoint.
    *
    * Top-level fields apply to every subscriber in the batch:
-   * - `tags` is applied to every subscriber.
+   * - `tags` is applied to every subscriber and must contain at least one
+   *   tag.
    * - `updateOnDuplicate: true` updates existing subscribers (matched by
-   *   email or phone) instead of returning 409.
+   *   `customIdentifier` on accounts with custom identifiers enabled,
+   *   otherwise by email or phone); without it, duplicates are skipped.
    * - `syncSubscribers: true` forces automations to fire for every entry
-   *   (capped at 100 server-side); `false` disables them.
+   *   (batches over 100 are rejected); `false` disables them.
    *
    * Per-entry fields go on each {@link BulkCreateSubscriberEntry}: `email`,
-   * `phoneNumber`, optional `language`, and an array of
+   * `phoneNumber`, `customIdentifier` (required on accounts with custom
+   * identifiers enabled), optional `language`, and an array of
    * `{ key, value, type }` custom-field values.
    *
-   * @throws {RuleApiError} `400` on invalid field shapes, `409` on
-   *   duplicates when `updateOnDuplicate` is not set, `413` if more than
-   *   1000 subscribers are submitted in one call.
+   * Entries are checked one at a time during background processing. An
+   * entry that fails validation or duplicates an existing subscriber
+   * (without `updateOnDuplicate`) is skipped, and the call still resolves
+   * with `success: true`.
+   *
+   * @throws {RuleClientError} before sending the request when
+   *   `subscribers` is empty, has more than 1000 entries, or more than 100
+   *   with `syncSubscribers: true`; or when `tags` is missing, empty, or
+   *   contains an empty or whitespace-only string.
+   * @throws {RuleApiError} `404` when a tag ID in `tags` does not exist,
+   *   including a string made only of digits, which is read as an ID.
    *
    * @example
    * ```typescript
@@ -153,12 +166,14 @@ export class SubscribersClient extends BaseResource {
    *   tags: ['newsletter'],
    *   updateOnDuplicate: true,
    * });
-   * console.log(result.subscribersCreated, result.subscribersUpdated);
+   * console.log(result.success); // true
    * ```
    */
   async bulkCreateSubscribers(
     payload: BulkCreateSubscribersPayload,
   ): Promise<BulkCreateSubscribersResult> {
+    assertValidBulkCreatePayload(payload);
+
     const wireBody = mapBulkCreateSubscribersToWire(payload);
     const response = await this.transport.post<BulkCreateSubscribersResponse>(
       '/subscribers',
@@ -168,15 +183,6 @@ export class SubscribersClient extends BaseResource {
     return {
       success: true,
       ...(response.message !== undefined ? { message: response.message } : {}),
-      ...(response.subscribers_created !== undefined
-        ? { subscribersCreated: response.subscribers_created }
-        : {}),
-      ...(response.subscribers_updated !== undefined
-        ? { subscribersUpdated: response.subscribers_updated }
-        : {}),
-      ...(response.subscribers_suppressed !== undefined
-        ? { subscribersSuppressed: response.subscribers_suppressed }
-        : {}),
     };
   }
 
@@ -213,16 +219,27 @@ export class SubscribersClient extends BaseResource {
   /**
    * Get subscriber by custom identifier via the v2 API.
    *
+   * The v2 endpoint doesn't include the custom identifier in its response.
+   * The API matches it exactly, so the SDK sets `customIdentifier` on the
+   * result to the `identifier` you looked up.
+   *
    * @param identifier - The subscriber's custom identifier value.
    * @returns The subscriber entity, or `null` if not found (HTTP 404).
    *
    * @example
    * ```typescript
    * const sub = await client.subscribers.getByCustomIdentifier('ext-user-123');
+   * console.log(sub?.customIdentifier); // 'ext-user-123'
    * ```
    */
-  getByCustomIdentifier(identifier: string): Promise<Subscriber | null> {
-    return this._getSubscriber(identifier, 'custom_identifier');
+  async getByCustomIdentifier(identifier: string): Promise<Subscriber | null> {
+    const subscriber = await this._getSubscriber(identifier, 'custom_identifier');
+
+    if (subscriber === null) return null;
+
+    // v2 GET /subscribers/{id} never returns custom_identifier. The lookup is
+    // an exact match on it, so the requested value is the stored one.
+    return { ...subscriber, customIdentifier: subscriber.customIdentifier ?? identifier };
   }
 
   // ── Delete ─────────────────────────────────────────────────────────────────
@@ -1924,13 +1941,51 @@ function mapCreateRequestToWire(payload: CreateSubscriberPayload): object {
   };
 }
 
+/**
+ * Request-level checks the API applies before queueing a bulk create,
+ * mirrored here so callers get a clear `RuleClientError` without sending a
+ * large body first. Also covers JavaScript callers, which the types don't
+ * protect.
+ *
+ * @internal
+ */
+function assertValidBulkCreatePayload(payload: BulkCreateSubscribersPayload): void {
+  const { subscribers, tags, syncSubscribers } = payload;
+
+  if (!Array.isArray(subscribers) || subscribers.length === 0) {
+    throw new RuleClientError('subscribers array must not be empty');
+  }
+
+  if (subscribers.length > 1000) {
+    throw new RuleClientError('subscribers array must not exceed 1000 items');
+  }
+
+  if (syncSubscribers === true && subscribers.length > 100) {
+    throw new RuleClientError(
+      'subscribers array must not exceed 100 items when syncSubscribers is true'
+    );
+  }
+
+  if (!Array.isArray(tags) || tags.length === 0) {
+    throw new RuleClientError('tags must contain at least one tag');
+  }
+
+  // The API reports a blank tag as a misleading 404 TagNotFound.
+  if (tags.some((tag) => typeof tag === 'string' && tag.trim() === '')) {
+    throw new RuleClientError('tags must not contain empty or whitespace-only names');
+  }
+}
+
 /** @internal */
 function mapBulkCreateSubscribersToWire(
   payload: BulkCreateSubscribersPayload,
 ): BulkCreateSubscribersBody {
   return {
-    subscribers: payload.subscribers.map(mapBulkCreateEntryToWire),
-    ...(payload.tags !== undefined ? { tags: payload.tags } : {}),
+    // The API has no batch-level `language`; apply it per entry instead.
+    subscribers: payload.subscribers.map((entry) =>
+      mapBulkCreateEntryToWire(entry, payload.language),
+    ),
+    tags: payload.tags,
     ...(payload.updateOnDuplicate !== undefined
       ? { update_on_duplicate: payload.updateOnDuplicate }
       : {}),
@@ -1938,7 +1993,6 @@ function mapBulkCreateSubscribersToWire(
     ...(payload.syncSubscribers !== undefined
       ? { sync_subscribers: payload.syncSubscribers }
       : {}),
-    ...(payload.language !== undefined ? { language: payload.language } : {}),
     ...(payload.requireOptIn !== undefined ? { require_opt_in: payload.requireOptIn } : {}),
   };
 }
@@ -1946,11 +2000,17 @@ function mapBulkCreateSubscribersToWire(
 /** @internal */
 function mapBulkCreateEntryToWire(
   entry: BulkCreateSubscriberEntry,
+  defaultLanguage: string | undefined,
 ): BulkCreateSubscriberEntryBody {
+  const language = entry.language ?? defaultLanguage;
+
   return {
     ...(entry.email !== undefined ? { email: entry.email } : {}),
     ...(entry.phoneNumber !== undefined ? { phone_number: entry.phoneNumber } : {}),
-    ...(entry.language !== undefined ? { language: entry.language } : {}),
+    ...(entry.customIdentifier !== undefined
+      ? { custom_identifier: entry.customIdentifier }
+      : {}),
+    ...(language !== undefined ? { language } : {}),
     ...(entry.fields !== undefined && entry.fields.length > 0
       ? {
           fields: entry.fields.map((f) => ({
