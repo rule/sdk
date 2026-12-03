@@ -1,3 +1,7 @@
+## 0.5.0-beta.0 (2026-12-03)
+
+This was a version bump only for sdk to align it with other projects, there were no code changes.
+
 ## 0.4.0-beta.20 (2026-12-01)
 
 This was a version bump only for sdk to align it with other projects, there were no code changes.

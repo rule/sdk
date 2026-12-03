@@ -1,3 +1,35 @@
+## 0.5.0-beta.0 (2026-12-03)
+
+### 🚀 Features
+
+- **client:** support customIdentifier in subscribers.bulkCreateSubscribers ([5209d1f2](https://github.com/rule/sdk/commit/5209d1f2))
+
+### 🩹 Fixes
+
+- **client:** return customIdentifier from subscribers.getByCustomIdentifier ([f90279bd](https://github.com/rule/sdk/commit/f90279bd))
+- **client:** validate bulkCreateSubscribers limits locally and fix matching docs ([#200](https://github.com/rule/sdk/issues/200))
+- ⚠️  **client:** require tags in bulkCreateSubscribers ([dc3e8057](https://github.com/rule/sdk/commit/dc3e8057))
+- **client:** apply bulkCreateSubscribers batch language to each entry ([922585ee](https://github.com/rule/sdk/commit/922585ee))
+- ⚠️  **client:** drop never-populated counters from bulkCreateSubscribers result ([c643317f](https://github.com/rule/sdk/commit/c643317f))
+
+### ⚠️  Breaking Changes
+
+- **client:** require tags in bulkCreateSubscribers  ([dc3e8057](https://github.com/rule/sdk/commit/dc3e8057))
+  BulkCreateSubscribersPayload.tags is now required, and
+  an empty array throws RuleClientError. Calls without tags were already
+  rejected by the API with 400.
+  Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+- **client:** drop never-populated counters from bulkCreateSubscribers result  ([c643317f](https://github.com/rule/sdk/commit/c643317f))
+  BulkCreateSubscribersResult no longer has the
+  subscribersCreated, subscribersUpdated and subscribersSuppressed
+  properties. They were never populated by the API.
+  Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+### ❤️ Thank You
+
+- Claude Opus 5.5
+- Oleksandr Ryzhyk
+
 ## 0.4.0-beta.20 (2026-12-01)
 
 ### 🩹 Fixes
