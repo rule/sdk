@@ -219,16 +219,27 @@ export class SubscribersClient extends BaseResource {
   /**
    * Get subscriber by custom identifier via the v2 API.
    *
+   * The v2 endpoint doesn't include the custom identifier in its response.
+   * The API matches it exactly, so the SDK sets `customIdentifier` on the
+   * result to the `identifier` you looked up.
+   *
    * @param identifier - The subscriber's custom identifier value.
    * @returns The subscriber entity, or `null` if not found (HTTP 404).
    *
    * @example
    * ```typescript
    * const sub = await client.subscribers.getByCustomIdentifier('ext-user-123');
+   * console.log(sub?.customIdentifier); // 'ext-user-123'
    * ```
    */
-  getByCustomIdentifier(identifier: string): Promise<Subscriber | null> {
-    return this._getSubscriber(identifier, 'custom_identifier');
+  async getByCustomIdentifier(identifier: string): Promise<Subscriber | null> {
+    const subscriber = await this._getSubscriber(identifier, 'custom_identifier');
+
+    if (subscriber === null) return null;
+
+    // v2 GET /subscribers/{id} never returns custom_identifier. The lookup is
+    // an exact match on it, so the requested value is the stored one.
+    return { ...subscriber, customIdentifier: subscriber.customIdentifier ?? identifier };
   }
 
   // ── Delete ─────────────────────────────────────────────────────────────────

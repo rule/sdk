@@ -461,7 +461,18 @@ describe('SubscribersClient', () => {
       await expect(client.getByCustomIdentifier('bad')).rejects.toBeInstanceOf(RuleApiError);
     });
 
-    it('maps custom_identifier from the wire response', async () => {
+    it('fills customIdentifier from the lookup value (the real v2 response omits it)', async () => {
+      fetchMock.mockResolvedValueOnce(
+        createMockResponse({ subscriber: { id: 99, email: 'a@b.c', phone_number: null, language: 'en' } })
+      );
+      const client = createClient(fetchMock);
+
+      const result = await client.getByCustomIdentifier('ext-123');
+
+      expect(result).toMatchObject({ id: 99, email: 'a@b.c', customIdentifier: 'ext-123' });
+    });
+
+    it('prefers custom_identifier from the response if the API ever returns it', async () => {
       fetchMock.mockResolvedValueOnce(
         createMockResponse({ subscriber: { id: 99, email: 'a@b.c', custom_identifier: 'ext-123' } })
       );
@@ -470,6 +481,15 @@ describe('SubscribersClient', () => {
       const result = await client.getByCustomIdentifier('ext-123');
 
       expect(result?.customIdentifier).toBe('ext-123');
+    });
+
+    it('leaves customIdentifier null on other lookups, which cannot know it', async () => {
+      fetchMock.mockResolvedValueOnce(createMockResponse({ subscriber: { id: 99, email: 'a@b.c' } }));
+      const client = createClient(fetchMock);
+
+      const result = await client.getByEmail('a@b.c');
+
+      expect(result?.customIdentifier).toBeNull();
     });
   });
 

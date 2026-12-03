@@ -57,9 +57,12 @@ const result = await client.subscribers.getById(42);
 
 // By phone number
 const result = await client.subscribers.getByPhone('+46701234567');
+
+// By custom identifier (accounts with custom identifiers enabled)
+const result = await client.subscribers.getByCustomIdentifier('user-abc123');
 ```
 
-All three return `null` when no matching subscriber is found:
+All four return `null` when no matching subscriber is found:
 
 ```typescript
 const subscriber = await client.subscribers.getByEmail('jane@example.com');
@@ -72,6 +75,11 @@ if (subscriber === null) {
   console.log(subscriber.tags);      // SubscriberTag[]
 }
 ```
+
+Rule.io's lookup endpoint doesn't return the custom identifier.
+`getByCustomIdentifier()` sets `customIdentifier` to the value you looked
+up. The other lookups return `customIdentifier: null`, even when the
+subscriber has one.
 
 *→ [`Subscriber`](/api/client/src/interfaces/Subscriber)*
 

@@ -29,6 +29,14 @@ export interface Subscriber {
   email: string | null;
   /** Canonical phone field — normalised from `phone` (v3) or `phone_number` (v2). */
   phone: string | null;
+  /**
+   * The subscriber's custom identifier, on accounts with custom identifiers
+   * enabled.
+   *
+   * The v2 lookup endpoint doesn't return it. `getByCustomIdentifier` fills
+   * it in from the identifier you looked up; `getById`, `getByEmail` and
+   * `getByPhone` return `null` here even when the subscriber has one.
+   */
   customIdentifier: string | null;
   status?: string;
   language?: string;
