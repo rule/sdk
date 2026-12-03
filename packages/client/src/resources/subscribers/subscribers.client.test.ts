@@ -731,6 +731,54 @@ describe('SubscribersClient', () => {
       expect(fetchMock).not.toHaveBeenCalled();
     });
 
+    it.each([
+      ['an empty string', ['']],
+      ['a whitespace-only string', ['newsletter', '   ']],
+    ])('throws RuleClientError without calling the API when tags contains %s', async (_, tags) => {
+      const client = createClient(fetchMock);
+
+      await expect(
+        client.bulkCreateSubscribers({ subscribers: [{ email: 'a@example.com' }], tags })
+      ).rejects.toThrow('tags must not contain empty or whitespace-only names');
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['empty', 0, undefined, 'subscribers array must not be empty'],
+      ['over 1000 entries', 1001, undefined, 'subscribers array must not exceed 1000 items'],
+      [
+        'over 100 entries with syncSubscribers: true',
+        101,
+        true,
+        'subscribers array must not exceed 100 items when syncSubscribers is true',
+      ],
+    ])(
+      'throws RuleClientError without calling the API when subscribers is %s',
+      async (_, count, syncSubscribers, message) => {
+        const client = createClient(fetchMock);
+        const subscribers = Array.from({ length: count }, (__, i) => ({ email: `s${i}@example.com` }));
+
+        await expect(
+          client.bulkCreateSubscribers({ subscribers, tags: ['imported'], syncSubscribers })
+        ).rejects.toThrow(message);
+        expect(fetchMock).not.toHaveBeenCalled();
+      }
+    );
+
+    it.each([
+      ['1000 entries', 1000, undefined],
+      ['101 entries with syncSubscribers: false', 101, false],
+      ['100 entries with syncSubscribers: true', 100, true],
+    ])('sends a batch at the limit: %s', async (_, count, syncSubscribers) => {
+      fetchMock.mockResolvedValueOnce(createMockResponse({ success: true }));
+      const client = createClient(fetchMock);
+      const subscribers = Array.from({ length: count }, (__, i) => ({ email: `s${i}@example.com` }));
+
+      await client.bulkCreateSubscribers({ subscribers, tags: ['imported'], syncSubscribers });
+
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
     it('throws RuleClientError without calling the API when tags is missing (untyped callers)', async () => {
       const client = createClient(fetchMock);
       const payload = { subscribers: [{ email: 'a@example.com' }] } as unknown as Parameters<

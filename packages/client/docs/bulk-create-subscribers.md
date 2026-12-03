@@ -27,12 +27,13 @@ console.log(result.success); // true
 ```
 
 `tags` is required and must contain at least one tag (see
-[Tagging the whole batch](#tagging-the-whole-batch)). Each entry needs
-at minimum `email` or `phoneNumber`. Both may be supplied
-on the same entry — Rule.io matches against either when
-`updateOnDuplicate` is set. On accounts with custom identifiers enabled,
-each entry needs a `customIdentifier` instead — see
-[Custom identifiers](#custom-identifiers).
+[Tagging the whole batch](#tagging-the-whole-batch)). Which identifier
+each entry needs depends on the account:
+
+- **Accounts with custom identifiers enabled:** `customIdentifier` is
+  required on every entry — see [Custom identifiers](#custom-identifiers).
+- **Other accounts:** at least one of `email` or `phoneNumber`. Both may be
+  supplied on the same entry.
 
 *→ [`BulkCreateSubscribersPayload`](/api/client/src/interfaces/BulkCreateSubscribersPayload) ·
 [`BulkCreateSubscribersResult`](/api/client/src/interfaces/BulkCreateSubscribersResult)*
@@ -40,9 +41,7 @@ each entry needs a `customIdentifier` instead — see
 ## Tagging the whole batch
 
 The `tags` field applies to every subscriber in the batch and must contain
-at least one tag — the API rejects a request without tags, so the SDK
-throws `RuleClientError` for an empty array before sending anything.
-Numeric IDs and string names may be mixed:
+at least one tag. Numeric IDs and string names may be mixed:
 
 ```typescript
 await client.subscribers.bulkCreateSubscribers({
@@ -54,16 +53,19 @@ await client.subscribers.bulkCreateSubscribers({
 });
 ```
 
-Tags consisting only of digits are interpreted as IDs. Use string names
+Strings made only of digits, such as `'2024'`, are read as IDs, not
+names, so a tag named `'2024'` can't be created this way. Use string names
 for new tags you want auto-created. To find existing tag IDs, see
 [Tags](./tags).
 
 ## Updating existing subscribers
 
 By default, entries that match an existing subscriber are skipped — no
-error is returned. Set `updateOnDuplicate: true` to upsert instead —
-existing subscribers are matched by email or phone and their fields are
-updated:
+error is returned. Set `updateOnDuplicate: true` to upsert instead. How
+entries are matched depends on the account:
+
+- **Accounts with custom identifiers enabled:** by `customIdentifier` only.
+- **Other accounts:** by email, then by phone number.
 
 ```typescript
 await client.subscribers.bulkCreateSubscribers({
@@ -95,6 +97,12 @@ Rule.io checks each entry on its own. An entry that fails validation, for
 example one without `customIdentifier` on a custom-identifier account, is
 skipped without an error, and the call still returns `success: true`. On
 accounts without custom identifiers, `customIdentifier` is ignored.
+
+With `updateOnDuplicate: true`, these accounts match existing subscribers
+by `customIdentifier` only. An entry with a new `customIdentifier` creates
+a new subscriber even when its email or phone number already belongs to
+another subscriber, so the account can end up with two subscribers that
+share an email.
 
 ## Per-subscriber custom fields
 
@@ -159,7 +167,7 @@ Rule.io applies two safeguards to large batches:
   Pass `syncSubscribers: true` to force them; pass `false` to disable
   them entirely.
 - With `syncSubscribers: true`, a batch can hold at most **100 entries**.
-  Larger batches are rejected with `400 Bad Request`.
+  The SDK rejects larger batches.
 
 ```typescript
 // Force automations for every entry — at most 100 entries per call
@@ -192,17 +200,22 @@ await client.subscribers.bulkCreateSubscribers({
 
 ## Errors
 
-The API validates the request as a whole before processing any entry.
-Only these request-level problems produce an error:
+Only problems with the request as a whole produce an error. The SDK
+checks these before sending anything and throws `RuleClientError`:
+
+- `subscribers` is empty, has more than 1000 entries, or more than 100
+  with `syncSubscribers: true`;
+- `tags` is missing or empty, or contains an empty or whitespace-only
+  string.
+
+The API then validates the request before queueing it and throws
+`RuleApiError`:
 
 | Status | Meaning |
 |--------|---------|
-| `400 Bad Request` | More than 1000 subscribers were submitted, or more than 100 with `syncSubscribers: true`. |
-| `404 Not Found` | A numeric tag ID in `tags` does not exist. |
+| `404 Not Found` | A tag ID in `tags` does not exist. This includes strings made only of digits, which are read as IDs. |
 
-Errors throw `RuleApiError`. An empty `tags` array is caught by the SDK
-before the request is sent and throws `RuleClientError` instead. See [Error Handling](./error-handling) for
-the full pattern.
+See [Error Handling](./error-handling) for the full pattern.
 
 Problems with individual entries do **not** produce an error. Each entry
 is checked on its own, and an entry is skipped without an error when it:
@@ -220,9 +233,9 @@ or retry, before treating an entry as skipped.
 
 ## Limits
 
-- **1000 subscribers per call.** Larger batches are rejected with 400.
-- **100 subscribers per call** when `syncSubscribers: true`. Larger
-  batches are rejected with 400.
+- **1000 subscribers per call.** The SDK rejects larger batches.
+- **100 subscribers per call** when `syncSubscribers: true`. The SDK
+  rejects larger batches.
 - **65 KiB per custom-field group** for combined field-value data.
 - **Phone numbers** should include country code (e.g. `+46…`). Numbers
   without a country code are parsed as Swedish.

@@ -134,7 +134,8 @@ export class SubscribersClient extends BaseResource {
    * - `tags` is applied to every subscriber and must contain at least one
    *   tag.
    * - `updateOnDuplicate: true` updates existing subscribers (matched by
-   *   email or phone); without it, duplicates are skipped.
+   *   `customIdentifier` on accounts with custom identifiers enabled,
+   *   otherwise by email or phone); without it, duplicates are skipped.
    * - `syncSubscribers: true` forces automations to fire for every entry
    *   (batches over 100 are rejected); `false` disables them.
    *
@@ -148,12 +149,12 @@ export class SubscribersClient extends BaseResource {
    * (without `updateOnDuplicate`) is skipped, and the call still resolves
    * with `success: true`.
    *
-   * @throws {RuleClientError} if `tags` is missing or empty. The request
-   *   is not sent.
-   * @throws {RuleApiError} `400` when the request as a whole is invalid:
-   *   more than 1000 subscribers, or more than 100 with
-   *   `syncSubscribers: true`. `404` when a numeric tag ID in `tags` does
-   *   not exist.
+   * @throws {RuleClientError} before sending the request when
+   *   `subscribers` is empty, has more than 1000 entries, or more than 100
+   *   with `syncSubscribers: true`; or when `tags` is missing, empty, or
+   *   contains an empty or whitespace-only string.
+   * @throws {RuleApiError} `404` when a tag ID in `tags` does not exist,
+   *   including a string made only of digits, which is read as an ID.
    *
    * @example
    * ```typescript
@@ -171,11 +172,7 @@ export class SubscribersClient extends BaseResource {
   async bulkCreateSubscribers(
     payload: BulkCreateSubscribersPayload,
   ): Promise<BulkCreateSubscribersResult> {
-    // The API requires at least one tag. Checked at runtime too, for
-    // JavaScript callers and arrays that end up empty.
-    if (!Array.isArray(payload.tags) || payload.tags.length === 0) {
-      throw new RuleClientError('tags must contain at least one tag');
-    }
+    assertValidBulkCreatePayload(payload);
 
     const wireBody = mapBulkCreateSubscribersToWire(payload);
     const response = await this.transport.post<BulkCreateSubscribersResponse>(
@@ -1931,6 +1928,41 @@ function mapCreateRequestToWire(payload: CreateSubscriberPayload): object {
     ...(payload.status !== undefined ? { status: payload.status } : {}),
     ...(payload.language !== undefined ? { language: payload.language } : {}),
   };
+}
+
+/**
+ * Request-level checks the API applies before queueing a bulk create,
+ * mirrored here so callers get a clear `RuleClientError` without sending a
+ * large body first. Also covers JavaScript callers, which the types don't
+ * protect.
+ *
+ * @internal
+ */
+function assertValidBulkCreatePayload(payload: BulkCreateSubscribersPayload): void {
+  const { subscribers, tags, syncSubscribers } = payload;
+
+  if (!Array.isArray(subscribers) || subscribers.length === 0) {
+    throw new RuleClientError('subscribers array must not be empty');
+  }
+
+  if (subscribers.length > 1000) {
+    throw new RuleClientError('subscribers array must not exceed 1000 items');
+  }
+
+  if (syncSubscribers === true && subscribers.length > 100) {
+    throw new RuleClientError(
+      'subscribers array must not exceed 100 items when syncSubscribers is true'
+    );
+  }
+
+  if (!Array.isArray(tags) || tags.length === 0) {
+    throw new RuleClientError('tags must contain at least one tag');
+  }
+
+  // The API reports a blank tag as a misleading 404 TagNotFound.
+  if (tags.some((tag) => typeof tag === 'string' && tag.trim() === '')) {
+    throw new RuleClientError('tags must not contain empty or whitespace-only names');
+  }
 }
 
 /** @internal */

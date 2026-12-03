@@ -191,13 +191,14 @@ export interface BulkCreateSubscriberField {
 /**
  * One element of {@link BulkCreateSubscribersPayload.subscribers}.
  *
- * Provide at minimum an `email` or `phoneNumber`. Both may be supplied —
- * Rule.io matches on either when `updateOnDuplicate` is set. Per-subscriber
- * custom field values go on `fields` as an array of
- * {@link BulkCreateSubscriberField} entries.
+ * Which identifier is required depends on the account:
+ * - **Accounts with custom identifiers enabled:** `customIdentifier` is
+ *   required on every entry; `email` and `phoneNumber` are optional.
+ * - **Other accounts:** provide at least one of `email` or `phoneNumber`.
  *
- * On accounts with custom identifiers enabled, `customIdentifier` is
- * required on every entry and `email` / `phoneNumber` become optional.
+ * An entry without the required identifier is skipped without an error.
+ * Per-subscriber custom field values go on `fields` as an array of
+ * {@link BulkCreateSubscriberField} entries.
  */
 export interface BulkCreateSubscriberEntry {
   email?: string | null;
@@ -239,23 +240,33 @@ export type BulkCreateAutomationMode = false | 'reset' | 'force';
  * on each {@link BulkCreateSubscriberEntry}.
  */
 export interface BulkCreateSubscribersPayload {
-  /** Up to 1000 entries per call. The API rejects larger batches with 400. */
+  /**
+   * 1 to 1000 entries per call, or at most 100 with `syncSubscribers: true`.
+   * The SDK throws `RuleClientError` for batches outside these limits.
+   */
   subscribers: BulkCreateSubscriberEntry[];
   /**
    * Tags applied to every subscriber in the batch. Numeric IDs and string
-   * names may be mixed. Tags consisting only of digits are interpreted as
-   * IDs.
+   * names may be mixed. Strings made only of digits (e.g. `'2024'`) are
+   * read as IDs, not names.
    *
-   * At least one tag is required — the API rejects a request without
-   * tags. The SDK throws `RuleClientError` for an empty array before
-   * sending the request. A numeric ID that does not exist is rejected by
-   * the API with 404.
+   * At least one tag is required. The SDK throws `RuleClientError` before
+   * sending the request when `tags` is missing or empty, or contains an
+   * empty or whitespace-only string. The API rejects a tag ID that does
+   * not exist — including a digits-only string — with 404.
    */
   tags: (string | number)[];
   /**
-   * If `true`, existing subscribers (matched by email or phone) are
-   * updated. If `false` (the default), entries matching an existing
-   * subscriber are skipped without an error.
+   * If `true`, existing subscribers are updated. If `false` (the
+   * default), entries matching an existing subscriber are skipped without
+   * an error.
+   *
+   * How entries are matched depends on the account:
+   * - **Accounts with custom identifiers enabled:** by `customIdentifier`
+   *   only. An entry with a new `customIdentifier` creates a new
+   *   subscriber even if its email or phone already belongs to another
+   *   subscriber.
+   * - **Other accounts:** by `email`, then by `phoneNumber`.
    */
   updateOnDuplicate?: boolean;
   /**
@@ -265,8 +276,8 @@ export interface BulkCreateSubscribersPayload {
   automation?: BulkCreateAutomationMode;
   /**
    * Controls automation firing for the whole batch. `true` fires
-   * automations for every subscriber; the API rejects batches of more than
-   * 100 entries with 400 when this is set. `false` disables automations for
+   * automations for every subscriber; batches of more than 100 entries
+   * are not allowed when this is set (the SDK throws `RuleClientError`). `false` disables automations for
    * the batch. If omitted, automations fire only when the batch has fewer
    * than 20 subscribers.
    */
