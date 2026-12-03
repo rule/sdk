@@ -195,10 +195,22 @@ export interface BulkCreateSubscriberField {
  * Rule.io matches on either when `updateOnDuplicate` is set. Per-subscriber
  * custom field values go on `fields` as an array of
  * {@link BulkCreateSubscriberField} entries.
+ *
+ * On accounts with custom identifiers enabled, `customIdentifier` is
+ * required on every entry and `email` / `phoneNumber` become optional.
  */
 export interface BulkCreateSubscriberEntry {
   email?: string | null;
   phoneNumber?: string | null;
+  /**
+   * The subscriber's custom identifier. Required on accounts with custom
+   * identifiers enabled; ignored on other accounts.
+   *
+   * Entries that fail validation — including a missing `customIdentifier`
+   * on a custom-identifier account — are skipped server-side without an
+   * error, and the call still resolves successfully.
+   */
+  customIdentifier?: string;
   /**
    * Per-subscriber language override. ISO 639-1 (e.g. `'en'`, `'sv'`).
    * Falls back to the batch-level `language` on
@@ -225,17 +237,22 @@ export type BulkCreateAutomationMode = false | 'reset' | 'force';
  * on each {@link BulkCreateSubscriberEntry}.
  */
 export interface BulkCreateSubscribersPayload {
-  /** Up to 1000 entries per call. The API rejects larger batches with 413. */
+  /** Up to 1000 entries per call. The API rejects larger batches with 400. */
   subscribers: BulkCreateSubscriberEntry[];
   /**
    * Tags applied to every subscriber in the batch. Numeric IDs and string
    * names may be mixed. Tags consisting only of digits are interpreted as
    * IDs.
+   *
+   * The API requires at least one tag: omitting `tags` or passing an empty
+   * array is rejected with 400. A numeric ID that does not exist is
+   * rejected with 404.
    */
   tags?: (string | number)[];
   /**
    * If `true`, existing subscribers (matched by email or phone) are
-   * updated rather than rejected with 409. Defaults to `false`.
+   * updated. If `false` (the default), entries matching an existing
+   * subscriber are skipped without an error.
    */
   updateOnDuplicate?: boolean;
   /**
@@ -245,9 +262,10 @@ export interface BulkCreateSubscribersPayload {
   automation?: BulkCreateAutomationMode;
   /**
    * Controls automation firing for the whole batch. `true` fires
-   * automations for every subscriber (capped server-side at 100). `false`
-   * disables automations for the batch. If omitted, automations fire only
-   * when the batch has fewer than 20 subscribers.
+   * automations for every subscriber; the API rejects batches of more than
+   * 100 entries with 400 when this is set. `false` disables automations for
+   * the batch. If omitted, automations fire only when the batch has fewer
+   * than 20 subscribers.
    */
   syncSubscribers?: boolean;
   /** Default language applied to subscribers that omit `language`. */
@@ -538,6 +556,7 @@ export interface BulkCreateSubscriberFieldBody {
 export interface BulkCreateSubscriberEntryBody {
   email?: string | null;
   phone_number?: string | null;
+  custom_identifier?: string;
   language?: string;
   fields?: BulkCreateSubscriberFieldBody[];
 }

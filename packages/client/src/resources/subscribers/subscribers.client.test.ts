@@ -616,6 +616,27 @@ describe('SubscribersClient', () => {
       ]);
     });
 
+    it('maps customIdentifier to custom_identifier on every entry', async () => {
+      fetchMock.mockResolvedValueOnce(createMockResponse({}));
+      const client = createClient(fetchMock);
+
+      await client.bulkCreateSubscribers({
+        subscribers: [
+          { customIdentifier: 'ext-1' },
+          { customIdentifier: 'ext-2', email: 'b@example.com' },
+          { email: 'c@example.com' },
+        ],
+      });
+
+      const body = JSON.parse((fetchMock.mock.calls[0]![1] as RequestInit).body as string);
+
+      expect(body.subscribers).toEqual([
+        { custom_identifier: 'ext-1' },
+        { email: 'b@example.com', custom_identifier: 'ext-2' },
+        { email: 'c@example.com' },
+      ]);
+    });
+
     it('emits per-entry fields as { key, value, type } arrays and omits type when undefined', async () => {
       fetchMock.mockResolvedValueOnce(createMockResponse({}));
       const client = createClient(fetchMock);

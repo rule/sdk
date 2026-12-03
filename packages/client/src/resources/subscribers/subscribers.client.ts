@@ -129,19 +129,26 @@ export class SubscribersClient extends BaseResource {
    * the v3 endpoint.
    *
    * Top-level fields apply to every subscriber in the batch:
-   * - `tags` is applied to every subscriber.
+   * - `tags` is applied to every subscriber and must contain at least one
+   *   tag.
    * - `updateOnDuplicate: true` updates existing subscribers (matched by
-   *   email or phone) instead of returning 409.
+   *   email or phone); without it, duplicates are skipped.
    * - `syncSubscribers: true` forces automations to fire for every entry
-   *   (capped at 100 server-side); `false` disables them.
+   *   (batches over 100 are rejected); `false` disables them.
    *
    * Per-entry fields go on each {@link BulkCreateSubscriberEntry}: `email`,
-   * `phoneNumber`, optional `language`, and an array of
+   * `phoneNumber`, `customIdentifier` (required on accounts with custom
+   * identifiers enabled), optional `language`, and an array of
    * `{ key, value, type }` custom-field values.
    *
-   * @throws {RuleApiError} `400` on invalid field shapes, `409` on
-   *   duplicates when `updateOnDuplicate` is not set, `413` if more than
-   *   1000 subscribers are submitted in one call.
+   * Entries are checked one at a time. An entry that fails validation or
+   * duplicates an existing subscriber (without `updateOnDuplicate`) is
+   * skipped, and the call still resolves with `success: true`.
+   *
+   * @throws {RuleApiError} `400` when the request as a whole is invalid:
+   *   `tags` missing or empty, more than 1000 subscribers, or more than 100
+   *   with `syncSubscribers: true`. `404` when a numeric tag ID in `tags`
+   *   does not exist.
    *
    * @example
    * ```typescript
@@ -1950,6 +1957,9 @@ function mapBulkCreateEntryToWire(
   return {
     ...(entry.email !== undefined ? { email: entry.email } : {}),
     ...(entry.phoneNumber !== undefined ? { phone_number: entry.phoneNumber } : {}),
+    ...(entry.customIdentifier !== undefined
+      ? { custom_identifier: entry.customIdentifier }
+      : {}),
     ...(entry.language !== undefined ? { language: entry.language } : {}),
     ...(entry.fields !== undefined && entry.fields.length > 0
       ? {
