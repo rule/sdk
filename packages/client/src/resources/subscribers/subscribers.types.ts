@@ -280,21 +280,13 @@ export interface BulkCreateSubscribersPayload {
 /**
  * Return value of `SubscribersClient.bulkCreateSubscribers`.
  *
- * The v2 endpoint processes large batches asynchronously, so the
- * synchronous response is an acknowledgement rather than the list of
- * created subscribers. Numeric counters are populated when the API
- * includes them in the response.
+ * The v2 endpoint returns only an acknowledgement. It does not report
+ * which subscribers were created, updated or skipped, nor how many.
  */
 export interface BulkCreateSubscribersResult {
   success: true;
   /** Optional success message echoed by the API. */
   message?: string;
-  /** Number of subscribers created when reported by the API. */
-  subscribersCreated?: number;
-  /** Number of subscribers updated when reported by the API. */
-  subscribersUpdated?: number;
-  /** Number of suppressed addresses skipped, when reported. */
-  subscribersSuppressed?: number;
 }
 
 /**
@@ -575,9 +567,6 @@ export interface BulkCreateSubscribersBody {
 /** @internal */
 export interface BulkCreateSubscribersResponse extends RuleApiResponse {
   message?: string;
-  subscribers_created?: number;
-  subscribers_updated?: number;
-  subscribers_suppressed?: number;
 }
 
 /**

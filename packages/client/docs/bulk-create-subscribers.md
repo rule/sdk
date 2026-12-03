@@ -6,9 +6,9 @@ loading subscribers from another system, importing a CSV, or otherwise
 adding many addresses at once. For one-off creates, use the single
 [`create()`](./managing-subscribers#creating-a-subscriber) method instead.
 
-The endpoint processes large batches **asynchronously** server-side. The
-synchronous response is an acknowledgement plus optional counters; it does
-not return the created subscriber entities.
+The response is only an acknowledgement. It does not return the created
+subscribers, and it does not report how many were created, updated or
+skipped.
 
 ## Quick start
 
@@ -21,8 +21,7 @@ const result = await client.subscribers.bulkCreateSubscribers({
   tags: ['newsletter'],
 });
 
-console.log(result.success);             // true
-console.log(result.subscribersCreated);  // when reported by the API
+console.log(result.success); // true
 ```
 
 `tags` is required — the API rejects a request without at least one tag

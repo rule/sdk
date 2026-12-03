@@ -558,8 +558,6 @@ describe('SubscribersClient', () => {
       fetchMock.mockResolvedValueOnce(
         createMockResponse({
           message: 'Success',
-          subscribers_created: 1,
-          subscribers_updated: 1,
         })
       );
       const client = createClient(fetchMock);
@@ -576,8 +574,6 @@ describe('SubscribersClient', () => {
       expect(result).toEqual({
         success: true,
         message: 'Success',
-        subscribersCreated: 1,
-        subscribersUpdated: 1,
       });
 
       const [url, init] = fetchMock.mock.calls[0]!;
@@ -663,26 +659,16 @@ describe('SubscribersClient', () => {
       ]);
     });
 
-    it('surfaces every counter the API includes in the response', async () => {
-      fetchMock.mockResolvedValueOnce(
-        createMockResponse({
-          subscribers_created: 5,
-          subscribers_updated: 2,
-          subscribers_suppressed: 1,
-        })
-      );
+    it('returns a bare acknowledgement for the real { success: true } response', async () => {
+      fetchMock.mockResolvedValueOnce(createMockResponse({ success: true }));
       const client = createClient(fetchMock);
 
       const result = await client.bulkCreateSubscribers({
         subscribers: [{ email: 'a@example.com' }],
+        tags: ['newsletter'],
       });
 
-      expect(result).toEqual({
-        success: true,
-        subscribersCreated: 5,
-        subscribersUpdated: 2,
-        subscribersSuppressed: 1,
-      });
+      expect(result).toEqual({ success: true });
     });
 
     it('omits undefined batch-level fields from the wire body', async () => {

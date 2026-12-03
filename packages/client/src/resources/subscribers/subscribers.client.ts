@@ -123,10 +123,9 @@ export class SubscribersClient extends BaseResource {
    * Create up to 1000 subscribers in a single request.
    *
    * Wraps Rule.io's v2 `POST /subscribers` "create multiple" endpoint.
-   * Large batches are processed asynchronously by the platform; the
-   * synchronous response is an acknowledgement, not the list of created
-   * subscribers. Use {@link create} for single-subscriber creation against
-   * the v3 endpoint.
+   * The response is only an acknowledgement: it does not return the
+   * created subscribers or any counts. Use {@link create} for
+   * single-subscriber creation against the v3 endpoint.
    *
    * Top-level fields apply to every subscriber in the batch:
    * - `tags` is applied to every subscriber and must contain at least one
@@ -160,7 +159,7 @@ export class SubscribersClient extends BaseResource {
    *   tags: ['newsletter'],
    *   updateOnDuplicate: true,
    * });
-   * console.log(result.subscribersCreated, result.subscribersUpdated);
+   * console.log(result.success); // true
    * ```
    */
   async bulkCreateSubscribers(
@@ -175,15 +174,6 @@ export class SubscribersClient extends BaseResource {
     return {
       success: true,
       ...(response.message !== undefined ? { message: response.message } : {}),
-      ...(response.subscribers_created !== undefined
-        ? { subscribersCreated: response.subscribers_created }
-        : {}),
-      ...(response.subscribers_updated !== undefined
-        ? { subscribersUpdated: response.subscribers_updated }
-        : {}),
-      ...(response.subscribers_suppressed !== undefined
-        ? { subscribersSuppressed: response.subscribers_suppressed }
-        : {}),
     };
   }
 
