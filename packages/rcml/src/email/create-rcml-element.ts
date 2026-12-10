@@ -71,6 +71,7 @@ import {
   type RcmlElementBuildErrorCode,
   type RcmlElementBuildIssue,
 } from './builders/index.js'
+import { checkLoopPathRule } from './validator/attr-validators.js'
 
 // ─── Error surface (re-exported @public) ────────────────────────────────────
 
@@ -832,8 +833,10 @@ export function createCaseElement(options: CaseElementOptions): RcmlCase {
  * Build an `<rc-loop>` — iterates its `<rc-section>` children once per
  * entry in a data source (news feed, remote content, custom field, XML
  * document). `attrs.loop-type` chooses the source family and
- * `attrs.loop-value` identifies the specific source (e.g. the custom-field
- * id or the remote URL).
+ * `attrs.loop-value` identifies the specific source (custom-field id, remote
+ * URL, news-feed JSON URL, or XML document URL). For `loop-type: 'xml-doc'`,
+ * `attrs.loop-path` is required and names the repeated node (e.g.
+ * `rss.channel.item`); it is rejected for every other loop type.
  *
  * @param options - `options.attrs` configures the iteration;
  *   `options.children` is the list of sections rendered per iteration.
@@ -847,6 +850,10 @@ export function createCaseElement(options: CaseElementOptions): RcmlCase {
  *   attrs: { 'loop-type': 'custom-field', 'loop-value': '12345', 'loop-max-iterations': 5 },
  *   children: [createSectionElement({ children: [...] })],
  * })
+ * createLoopElement({
+ *   attrs: { 'loop-type': 'xml-doc', 'loop-value': 'https://example.com/rss.xml', 'loop-path': 'rss.channel.item' },
+ *   children: [createSectionElement({ children: [...] })],
+ * })
  * ```
  * @public
  */
@@ -854,6 +861,16 @@ export function createLoopElement(options: LoopElementOptions): RcmlLoop {
   const issues: RcmlElementBuildIssue[] = []
 
   issues.push(...collectAttrIssues('rc-loop', options.attrs))
+  const loopPathProblem = checkLoopPathRule(options.attrs)
+
+  if (loopPathProblem) {
+    issues.push({
+      code: RcmlElementBuildErrorCodes.ATTR_INVALID_VALUE,
+      path: 'attrs/loop-path',
+      message: loopPathProblem,
+    })
+  }
+
   issues.push(...validateChildren('rc-loop', options.children))
   throwIfIssues('rc-loop', issues)
 
