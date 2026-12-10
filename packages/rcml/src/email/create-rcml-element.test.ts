@@ -388,6 +388,48 @@ describe('createLoopElement', () => {
 
     expect(node.tagName).toBe('rc-loop')
   })
+
+  it('accepts loop-path on an xml-doc loop', () => {
+    const section = createSectionElement({
+      children: [createColumnElement({ children: [createTextElement({ content: 'x' })] })],
+    })
+    const node = createLoopElement({
+      attrs: {
+        'loop-type': 'xml-doc',
+        'loop-value': 'https://example.com/rss.xml',
+        'loop-path': 'rss.channel.item',
+      },
+      children: [section],
+    })
+
+    expect(node.attributes['loop-path']).toBe('rss.channel.item')
+  })
+
+  it('requires loop-path for xml-doc loops', () => {
+    expect(() =>
+      createLoopElement({ attrs: { 'loop-type': 'xml-doc', 'loop-value': 'https://example.com/rss.xml' }, children: [] }),
+    ).toThrow(/loop-path/)
+  })
+
+  it('rejects an empty loop-path', () => {
+    expect(() =>
+      createLoopElement({ attrs: { 'loop-type': 'xml-doc', 'loop-value': 'u', 'loop-path': '' }, children: [] }),
+    ).toThrow(/non-empty/)
+  })
+
+  it('rejects a whitespace-only loop-path', () => {
+    expect(() =>
+      createLoopElement({ attrs: { 'loop-type': 'xml-doc', 'loop-value': 'u', 'loop-path': '   ' }, children: [] }),
+    ).toThrow(/non-empty/)
+  })
+
+  it('rejects loop-path on non xml-doc loops', () => {
+    for (const type of ['news-feed', 'remote-content', 'custom-field'] as const) {
+      expect(() =>
+        createLoopElement({ attrs: { 'loop-type': type, 'loop-value': 'u', 'loop-path': 'a.b' }, children: [] }),
+      ).toThrow(/only allowed/)
+    }
+  })
 })
 
 describe('createGroupElement', () => {

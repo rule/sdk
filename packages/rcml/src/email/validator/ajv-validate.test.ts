@@ -244,3 +244,39 @@ describe('validateStructure — type mismatch and defensive branches', () => {
     expect(issues.length).toBeGreaterThan(0)
   })
 })
+
+describe('validateStructure — rc-loop loop-path rule', () => {
+  const docWithLoop = (attributes: Record<string, string>) => ({
+    tagName: 'rcml',
+    children: [
+      EMPTY_HEAD,
+      { tagName: 'rc-body', children: [{ tagName: 'rc-loop', attributes, children: [] }] },
+    ],
+  })
+
+  it('accepts xml-doc with loop-path', () => {
+    expect(
+      validateStructure(docWithLoop({ 'loop-type': 'xml-doc', 'loop-value': 'u', 'loop-path': 'rss.channel.item' })),
+    ).toEqual([])
+  })
+
+  it('accepts other loop types without loop-path', () => {
+    expect(validateStructure(docWithLoop({ 'loop-type': 'news-feed', 'loop-value': 'u' }))).toEqual([])
+  })
+
+  it('reports ATTR_REQUIRED_MISSING when xml-doc has no loop-path', () => {
+    const issues = validateStructure(docWithLoop({ 'loop-type': 'xml-doc', 'loop-value': 'u' }))
+
+    expect(issues).toHaveLength(1)
+    expect(issues[0]).toMatchObject({ code: 'ATTR_REQUIRED_MISSING' })
+    expect(issues[0]?.path).toMatch(/loop-path$/)
+  })
+
+  it('reports ATTR_INVALID_VALUE when loop-path is used on a non xml-doc loop', () => {
+    const issues = validateStructure(docWithLoop({ 'loop-type': 'news-feed', 'loop-value': 'u', 'loop-path': 'a.b' }))
+
+    expect(issues).toHaveLength(1)
+    expect(issues[0]).toMatchObject({ code: 'ATTR_INVALID_VALUE' })
+    expect(issues[0]?.path).toMatch(/loop-path$/)
+  })
+})
