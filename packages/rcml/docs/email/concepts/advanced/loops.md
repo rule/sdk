@@ -1,6 +1,6 @@
 # Loops
 
-`<rc-loop>` renders a block of email content once per item in a data feed — news feed, remote URL, custom field, or XML source. The loop's child `rc-section` is duplicated for each item, up to a configurable maximum.
+`<rc-loop>` renders a block of email content once per item in a data feed — news feed, remote URL, custom field, or XML document (such as an RSS feed). The loop's child `rc-section` is duplicated for each item, up to a configurable maximum.
 
 Without loops, a "recommended products" section featuring five items would require five separately-authored sections, each manually configured with a product image, name, and link. When the product data changes, every section needs updating. A loop describes the section structure once; the renderer fills it in from the feed at send time.
 

@@ -658,7 +658,7 @@ const caseSpec = {
 
 const loopSpec = {
   category: 'control-flow',
-  description: 'Repeating section driven by a data feed (news feed, remote content, custom fields, or XML). Renders its child section once per item in the feed.',
+  description: 'Repeating section driven by a data feed (news feed, remote content, custom fields, or an XML document such as an RSS feed). Renders its child section once per item in the feed.',
   attrs: {
     'loop-type': {
       validator: V.LoopType,
@@ -667,8 +667,13 @@ const loopSpec = {
     },
     'loop-value': {
       validator: V.LoopValue,
-      description: 'ID or URL of the data source (feed ID, remote content URL, custom-field ID, or XML document path).',
-      examples: ['42', 'https://feeds.example.com/posts.xml'],
+      description: 'Source of the loop data. For `news-feed`: a URL returning JSON `{ "urls": [...] }` (article URLs whose Open Graph tags supply the item fields). For `remote-content`: a URL. For `custom-field`: the custom-field ID. For `xml-doc`: the URL of an XML document (pair with `loop-path`).',
+      examples: ['https://example.com/news.json', 'https://feeds.example.com/posts.xml', '12345'],
+    },
+    'loop-path': {
+      validator: V.LoopPath,
+      description: 'Only for `loop-type="xml-doc"`. Dot-separated path to the repeated node inside the parsed XML document, starting at the root element name (e.g. `rss.channel.item` for an RSS feed).',
+      examples: ['rss.channel.item', 'feed.entry'],
     },
     'loop-max-iterations': {
       validator: V.LoopMaxIterations,

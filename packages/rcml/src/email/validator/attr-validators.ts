@@ -431,6 +431,7 @@ export enum RcmlAttributeValidatorsEnum {
   LoopType = 'loopType',
   LoopValue = 'loopValue',
   LoopMaxIterations = 'loopMaxIterations',
+  LoopPath = 'loopPath',
 }
 
 /**
@@ -488,4 +489,5 @@ export const RCML_ATTR_VALIDATORS = {
   [RcmlAttributeValidatorsEnum.LoopType]: loopTypeSchema,
   [RcmlAttributeValidatorsEnum.LoopValue]: stringOrNumberSchema,
   [RcmlAttributeValidatorsEnum.LoopMaxIterations]: positiveNumberSchema,
+  [RcmlAttributeValidatorsEnum.LoopPath]: stringSchema,
 } satisfies Record<RcmlAttributeValidatorsEnum, ZodType>

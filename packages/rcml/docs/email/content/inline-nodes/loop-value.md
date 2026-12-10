@@ -7,7 +7,7 @@ An inline atom that references a property from the current `rc-loop` iteration i
 | Attribute | Default | Constraint | Example | Description |
 |-----------|---------|------------|---------|-------------|
 | `original` | — | string | `"[LoopValue:title.1]"` | Source token in `[LoopValue:<key>.<index>]` form. This is what Rule renders. |
-| `value` | — | string | `"title"` | The `key`: the property name on the iteration item (a JSON property, or an Open Graph tag name for news-feed loops). |
+| `value` | — | string | `"title"` | The `key`: the property name on the iteration item (a JSON property, an Open Graph tag name for news-feed loops, or an element name for xml-doc loops). |
 | `index` | — | string | `"1"` | The 1-based column slot the value fills, counted across all sections of the loop block. A single-column loop uses `"1"` for every value. |
 
 ## Children

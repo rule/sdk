@@ -1,14 +1,35 @@
 # `<rc-loop>`
 
-Repeating section driven by a data feed. Renders its child `<rc-section>` once per item in the feed. Supports news feeds, remote content URLs, custom fields, and XML data sources.
+Repeating section driven by a data feed. Renders its child `<rc-section>` once per item in the feed. Supports news feeds, remote content URLs, custom fields, and XML documents (including RSS and Atom feeds).
 
 ## Attributes
 
 | Attribute | Default | Constraint | Example | Description |
 |-----------|---------|------------|---------|-------------|
-| `loop-type` | — | String | `news-feed` | Data source type for the loop (e.g. `news-feed`, `remote-content`, `custom-field`, `xml`). |
-| `loop-value` | — | String | `42` | ID or URL of the data source — feed ID, remote content URL, custom-field ID, or XML document path. |
+| `loop-type` | — | String | `news-feed` | Data source type for the loop (e.g. `news-feed`, `remote-content`, `custom-field`, `xml-doc`). |
+| `loop-value` | — | String | `https://example.com/news.json` | Source of the loop data. `news-feed`: URL of a JSON document `{ "urls": [...] }` listing article URLs. `remote-content`: URL. `custom-field`: custom-field ID. `xml-doc`: URL of an XML document. |
+| `loop-path` | — | String | `rss.channel.item` | `xml-doc` only. Dot-separated path to the repeated node, starting at the XML root element name. |
 | `loop-max-iterations` | — | Positive integer | `5` | Maximum number of items to render. Prevents runaway loops on large feeds. |
+
+## Source types
+
+### `news-feed`
+
+`loop-value` is a URL that returns JSON of the form `{ "urls": ["https://…/article-1", …] }`. For each article URL, Rule reads the page's Open Graph tags, and the `loop-value` atom's key names an Open Graph tag (`title`, `image`, …). RSS and Atom feeds are **not** accepted here — use `xml-doc`.
+
+### `xml-doc`
+
+`loop-value` is the URL of an XML document and `loop-path` points to the repeated node. The document is parsed and wrapped under its root element name, so an RSS feed's items are at `rss.channel.item` and an Atom feed's entries at `feed.entry`. Item fields are then addressed by the `loop-value` atom's key (for example `title` or `link`).
+
+```xml
+<rc-loop loop-type="xml-doc" loop-value="https://example.com/rss.xml" loop-path="rss.channel.item" loop-max-iterations="5">
+  <rc-section>...</rc-section>
+</rc-loop>
+```
+
+::: warning
+XML attributes are exposed under `@attributes`, and a path that matches a single node yields an object rather than a list. Test with a feed that has more than one item.
+:::
 
 ## Children
 
@@ -28,7 +49,7 @@ Repeating section driven by a data feed. Renders its child `<rc-section>` once p
   "tagName": "rc-loop",
   "attributes": {
     "loop-type": "news-feed",
-    "loop-value": "42",
+    "loop-value": "https://example.com/news.json",
     "loop-max-iterations": "5"
   },
   "children": [
@@ -40,7 +61,7 @@ Repeating section driven by a data feed. Renders its child `<rc-section>` once p
 ## XML
 
 ```xml
-<rc-loop loop-type="news-feed" loop-value="42" loop-max-iterations="5">
+<rc-loop loop-type="news-feed" loop-value="https://example.com/news.json" loop-max-iterations="5">
   <rc-section>...</rc-section>
 </rc-loop>
 ```
@@ -53,7 +74,7 @@ Templates can be built using factory functions from `@rule/rcml`, or the JSON st
 import { createLoopElement, createSectionElement } from '@rule/rcml';
 
 createLoopElement({
-  attrs: { 'loop-type': 'news-feed', 'loop-value': '42', 'loop-max-iterations': '5' },
+  attrs: { 'loop-type': 'news-feed', 'loop-value': 'https://example.com/news.json', 'loop-max-iterations': '5' },
   children: [createSectionElement({ children: [] })],
 })
 ```

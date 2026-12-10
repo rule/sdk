@@ -388,6 +388,22 @@ describe('createLoopElement', () => {
 
     expect(node.tagName).toBe('rc-loop')
   })
+
+  it('accepts loop-path on an xml-doc loop', () => {
+    const section = createSectionElement({
+      children: [createColumnElement({ children: [createTextElement({ content: 'x' })] })],
+    })
+    const node = createLoopElement({
+      attrs: {
+        'loop-type': 'xml-doc',
+        'loop-value': 'https://example.com/rss.xml',
+        'loop-path': 'rss.channel.item',
+      },
+      children: [section],
+    })
+
+    expect(node.attributes['loop-path']).toBe('rss.channel.item')
+  })
 })
 
 describe('createGroupElement', () => {
