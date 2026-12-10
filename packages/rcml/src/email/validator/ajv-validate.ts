@@ -51,7 +51,9 @@ export function validateStructure(input: unknown): EmailTemplateValidationIssue[
 
   if (validate(input)) return []
 
-  return (validate.errors ?? []).map(toIssue)
+  // `if` is AJV's bookkeeping error for a failed conditional; the real cause
+  // is reported by the `then` / `else` branch error, so skip it.
+  return (validate.errors ?? []).filter((e) => e.keyword !== 'if').map(toIssue)
 }
 
 /**
@@ -179,6 +181,18 @@ function toIssue(err: ErrorObject): EmailTemplateValidationIssue {
         code: EmailTemplateErrorCodes.CHILD_COUNT_INVALID,
         message: err.message ?? 'Too few children.',
       }
+    }
+
+    case 'not': {
+      if (path.endsWith('/attributes')) {
+        return {
+          path: `${path}/loop-path`,
+          code: EmailTemplateErrorCodes.ATTR_INVALID_VALUE,
+          message: "Attribute 'loop-path' is only allowed when loop-type is 'xml-doc'.",
+        }
+      }
+
+      return { path, code: EmailTemplateErrorCodes.SCHEMA_VIOLATION, message: err.message ?? 'Schema violation.' }
     }
 
     case 'type': {

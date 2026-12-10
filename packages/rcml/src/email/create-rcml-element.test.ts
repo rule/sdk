@@ -404,6 +404,26 @@ describe('createLoopElement', () => {
 
     expect(node.attributes['loop-path']).toBe('rss.channel.item')
   })
+
+  it('requires loop-path for xml-doc loops', () => {
+    expect(() =>
+      createLoopElement({ attrs: { 'loop-type': 'xml-doc', 'loop-value': 'https://example.com/rss.xml' }, children: [] }),
+    ).toThrow(/loop-path/)
+  })
+
+  it('rejects an empty loop-path', () => {
+    expect(() =>
+      createLoopElement({ attrs: { 'loop-type': 'xml-doc', 'loop-value': 'u', 'loop-path': '' }, children: [] }),
+    ).toThrow(/non-empty/)
+  })
+
+  it('rejects loop-path on non xml-doc loops', () => {
+    for (const type of ['news-feed', 'remote-content', 'custom-field'] as const) {
+      expect(() =>
+        createLoopElement({ attrs: { 'loop-type': type, 'loop-value': 'u', 'loop-path': 'a.b' }, children: [] }),
+      ).toThrow(/only allowed/)
+    }
+  })
 })
 
 describe('createGroupElement', () => {

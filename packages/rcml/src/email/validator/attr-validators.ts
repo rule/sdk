@@ -378,6 +378,36 @@ const loopTypeSchema = z.enum(['news-feed', 'remote-content', 'custom-field', 'x
   error: "The value must be 'news-feed', 'remote-content', 'custom-field' or 'xml-doc'.",
 })
 
+/** Dot-separated path to the repeated node of an `xml-doc` loop. */
+const loopPathSchema = z.string().min(1, { error: 'The value must be a non-empty dot-separated path, e.g. "rss.channel.item".' })
+
+/**
+ * Cross-attribute rule for `<rc-loop>`: `loop-path` is required when
+ * `loop-type="xml-doc"` and not allowed for any other loop type.
+ *
+ * @param attrs - The loop's attribute map.
+ * @returns A human-readable problem description, or `null` when the combination is valid
+ *   (or `loop-type` is absent, which is reported elsewhere).
+ * @internal
+ */
+export function checkLoopPathRule(attrs: Readonly<Record<string, unknown>>): string | null {
+  const type = attrs['loop-type']
+
+  if (typeof type !== 'string') return null
+
+  const hasPath = attrs['loop-path'] !== undefined
+
+  if (type === 'xml-doc' && !hasPath) {
+    return "Attribute 'loop-path' is required when loop-type is 'xml-doc'."
+  }
+
+  if (type !== 'xml-doc' && hasPath) {
+    return `Attribute 'loop-path' is only allowed when loop-type is 'xml-doc' (got '${type}').`
+  }
+
+  return null
+}
+
 /**
  * Keys referenced by NodeSpec `attrs` entries (see `../schema/specs.ts`).
  * Each member maps to a Zod schema in {@link RCML_ATTR_VALIDATORS}.
@@ -489,5 +519,5 @@ export const RCML_ATTR_VALIDATORS = {
   [RcmlAttributeValidatorsEnum.LoopType]: loopTypeSchema,
   [RcmlAttributeValidatorsEnum.LoopValue]: stringOrNumberSchema,
   [RcmlAttributeValidatorsEnum.LoopMaxIterations]: positiveNumberSchema,
-  [RcmlAttributeValidatorsEnum.LoopPath]: stringSchema,
+  [RcmlAttributeValidatorsEnum.LoopPath]: loopPathSchema,
 } satisfies Record<RcmlAttributeValidatorsEnum, ZodType>

@@ -272,12 +272,30 @@ function buildTagSchema(tagName: RcmlTagName, spec: RcmlNodeSpec): JsonSchema {
     if (simpleContent.required) required.push('content')
   }
 
-  return {
+  const schema: JsonSchema = {
     type: 'object',
     properties,
     required,
     additionalProperties: false,
   }
+
+  if (tagName === RcmlTagNamesEnum.Loop) {
+    // `loop-path` is required for xml-doc loops and forbidden for all others.
+    const attrsWith = (extra: JsonSchema): JsonSchema => ({
+      type: 'object',
+      properties: { attributes: { type: 'object', properties: { 'loop-path': { type: 'string' } }, ...extra } },
+    })
+
+    schema['if'] = {
+      type: 'object',
+      properties: { attributes: { type: 'object', properties: { 'loop-type': { const: 'xml-doc' } }, required: ['loop-type'] } },
+      required: ['attributes'],
+    }
+    schema['then'] = attrsWith({ required: ['loop-path'] })
+    schema['else'] = attrsWith({ not: { type: 'object', properties: { 'loop-path': { type: 'string' } }, required: ['loop-path'] } })
+  }
+
+  return schema
 }
 
 /**

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { RCML_ATTR_VALIDATORS, RcmlAttributeValidatorsEnum } from './attr-validators.js'
+import { RCML_ATTR_VALIDATORS, RcmlAttributeValidatorsEnum, checkLoopPathRule } from './attr-validators.js'
 
 /**
  * Unit tests for the Zod attribute-value validators. Each `describe` block
@@ -364,6 +364,20 @@ describe('Case / loop control attrs', () => {
     expectAccepts(RcmlAttributeValidatorsEnum.LoopValue, 'products')
     expectAccepts(RcmlAttributeValidatorsEnum.LoopValue, 42)
     expectRejects(RcmlAttributeValidatorsEnum.LoopValue, false)
+  })
+
+  it('LoopPath accepts a non-empty string and rejects empty / non-strings', () => {
+    expectAccepts(RcmlAttributeValidatorsEnum.LoopPath, 'rss.channel.item')
+    expectRejects(RcmlAttributeValidatorsEnum.LoopPath, '')
+    expectRejects(RcmlAttributeValidatorsEnum.LoopPath, 5)
+  })
+
+  it('checkLoopPathRule enforces loop-path only for xml-doc', () => {
+    expect(checkLoopPathRule({ 'loop-type': 'xml-doc', 'loop-path': 'a.b' })).toBeNull()
+    expect(checkLoopPathRule({ 'loop-type': 'xml-doc' })).toMatch(/required/)
+    expect(checkLoopPathRule({ 'loop-type': 'news-feed', 'loop-path': 'a.b' })).toMatch(/only allowed/)
+    expect(checkLoopPathRule({ 'loop-type': 'news-feed' })).toBeNull()
+    expect(checkLoopPathRule({})).toBeNull()
   })
 
   it('LoopMaxIterations accepts positive numbers', () => {
