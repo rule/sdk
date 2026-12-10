@@ -861,7 +861,7 @@ export function createLoopElement(options: LoopElementOptions): RcmlLoop {
   const issues: RcmlElementBuildIssue[] = []
 
   issues.push(...collectAttrIssues('rc-loop', options.attrs))
-  const loopPathProblem = options.attrs ? checkLoopPathRule(options.attrs) : null
+  const loopPathProblem = checkLoopPathRule(options.attrs)
 
   if (loopPathProblem) {
     issues.push({
@@ -870,6 +870,7 @@ export function createLoopElement(options: LoopElementOptions): RcmlLoop {
       message: loopPathProblem,
     })
   }
+
   issues.push(...validateChildren('rc-loop', options.children))
   throwIfIssues('rc-loop', issues)
 
