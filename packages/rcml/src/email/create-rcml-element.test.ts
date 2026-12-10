@@ -417,6 +417,12 @@ describe('createLoopElement', () => {
     ).toThrow(/non-empty/)
   })
 
+  it('rejects a whitespace-only loop-path', () => {
+    expect(() =>
+      createLoopElement({ attrs: { 'loop-type': 'xml-doc', 'loop-value': 'u', 'loop-path': '   ' }, children: [] }),
+    ).toThrow(/non-empty/)
+  })
+
   it('rejects loop-path on non xml-doc loops', () => {
     for (const type of ['news-feed', 'remote-content', 'custom-field'] as const) {
       expect(() =>

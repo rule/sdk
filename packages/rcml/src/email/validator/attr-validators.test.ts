@@ -369,6 +369,7 @@ describe('Case / loop control attrs', () => {
   it('LoopPath accepts a non-empty string and rejects empty / non-strings', () => {
     expectAccepts(RcmlAttributeValidatorsEnum.LoopPath, 'rss.channel.item')
     expectRejects(RcmlAttributeValidatorsEnum.LoopPath, '')
+    expectRejects(RcmlAttributeValidatorsEnum.LoopPath, '   ')
     expectRejects(RcmlAttributeValidatorsEnum.LoopPath, 5)
   })
 

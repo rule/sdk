@@ -379,7 +379,7 @@ const loopTypeSchema = z.enum(['news-feed', 'remote-content', 'custom-field', 'x
 })
 
 /** Dot-separated path to the repeated node of an `xml-doc` loop. */
-const loopPathSchema = z.string().min(1, { error: 'The value must be a non-empty dot-separated path, e.g. "rss.channel.item".' })
+const loopPathSchema = z.string().trim().min(1, { error: 'The value must be a non-empty dot-separated path, e.g. "rss.channel.item".' })
 
 /**
  * Cross-attribute rule for `<rc-loop>`: `loop-path` is required when
