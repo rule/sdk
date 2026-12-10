@@ -1,6 +1,6 @@
 {
   "name": "@rule/sdk",
-  "version": "0.5.0-beta.0",
+  "version": "0.6.0-beta.0",
   "description": "TypeScript SDK for Rule.io email marketing API with RCML template builders — meta-package re-exporting @rule/rcml and @rule/client.",
   "type": "module",
   "main": "./src/index.js",
@@ -32,8 +32,8 @@
     "directory": "packages/sdk"
   },
   "dependencies": {
-    "@rule/rcml": "0.5.0-beta.0",
-    "@rule/client": "0.5.0-beta.0"
+    "@rule/rcml": "0.6.0-beta.0",
+    "@rule/client": "0.6.0-beta.0"
   },
   "engines": {
     "node": ">=20"

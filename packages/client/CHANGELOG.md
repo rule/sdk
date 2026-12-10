@@ -1,3 +1,7 @@
+## 0.6.0-beta.0 (2026-12-10)
+
+This was a version bump only for client to align it with other projects, there were no code changes.
+
 ## 0.5.0-beta.0 (2026-12-03)
 
 ### 🚀 Features

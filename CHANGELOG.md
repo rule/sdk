@@ -1,3 +1,21 @@
+## 0.6.0-beta.0 (2026-12-10)
+
+### 🚀 Features
+
+- **rcml:** add loop-path attribute to rc-loop and fix loop docs ([e935ddb4](https://github.com/rule/sdk/commit/e935ddb4))
+- **rcml:** validate loop-path (required for xml-doc, rejected otherwise) ([d93a6a39](https://github.com/rule/sdk/commit/d93a6a39))
+- **rcml:** add loop-path to rc-loop, fix xml-doc/news-feed docs ([#202](https://github.com/rule/sdk/pull/202))
+
+### 🩹 Fixes
+
+- **rcml:** satisfy lint in createLoopElement (padding, redundant conditional) ([37a6ba42](https://github.com/rule/sdk/commit/37a6ba42))
+- **rcml:** reject whitespace-only loop-path ([2806bf60](https://github.com/rule/sdk/commit/2806bf60))
+
+### ❤️ Thank You
+
+- Claude Sonnet 5.5
+- Oleksandr Ryzhyk @webmarket7
+
 ## 0.5.0-beta.0 (2026-12-03)
 
 ### 🚀 Features
